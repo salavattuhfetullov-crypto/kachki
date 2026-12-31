@@ -1,0 +1,53 @@
+/* Изоляция от HUD основной игры */
+.ktArena{position:fixed;inset:0;z-index:1800;isolation:isolate;display:grid;place-items:center;box-sizing:border-box;background:#030919ed;color:#f5fbff;font:600 15px/1.26 system-ui,sans-serif;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overscroll-behavior:contain;touch-action:manipulation;user-select:none;pointer-events:auto}
+.ktArena *{box-sizing:border-box}
+.ktArena [hidden]{display:none!important}
+.ktArena .ktBox{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;width:min(100%,600px);height:100%;min-height:0;max-height:1020px;min-width:0}
+.ktArena header,.ktArena footer,.ktArena .ktStats,.ktArena .ktActions,.ktArena .ktAim,.ktArena .ktRow{position:static;inset:auto;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;background:transparent;margin:0;padding:0;width:auto;height:auto}
+.ktArena h2,.ktArena h3{margin:0;letter-spacing:-.03em;color:#ffdf91;font:900 clamp(20px,5.4vw,27px)/1.12 system-ui,sans-serif}
+.ktArena small{display:block;color:#70f3df;letter-spacing:.13em;font-size:10px;font-weight:850;margin:0 0 3px}
+.ktArena button{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;min-width:0;padding:6px 10px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:13px;border:1px solid #396282;box-shadow:inset 0 1px 0 #ffffff17;background:linear-gradient(#1b3859,#102340);color:#eafaff;font:800 clamp(12px,3.55vw,16px)/1.15 system-ui,sans-serif;touch-action:manipulation;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+.ktArena button:focus-visible{outline:3px solid white;outline-offset:-4px}
+.ktArena button:active:not(:disabled){filter:brightness(1.2)}
+.ktArena button:disabled{opacity:.68;cursor:default}
+.ktArena button[data-a=close]{width:46px;height:46px;font-size:26px;border-radius:50%}
+.ktArena button.ktGold{background:linear-gradient(#ffe69e,#f9bc51);border-color:#ffeab3;color:#281a07;flex:1.75}
+.ktArena button[aria-pressed=true]{border-color:#ffc65a;color:#ffe0a2;background:#48351f}
+.ktArena button[data-a=storm]:enabled,.ktArena button[data-a=toss]:enabled{color:#7ffeee;border-color:#41baba;background:#103845}
+.ktArena .ktStats{border-block:1px solid #254061;padding:5px 0;color:#a8bed6;font-size:12px}
+.ktArena .ktStats span{display:flex;flex-direction:column;align-items:center;flex:1;gap:1px}
+.ktArena .ktStats span+span{border-left:1px solid #254061}
+.ktArena .ktStats b{font-size:clamp(17px,4vw,21px);line-height:1.1;color:#fff4d6;font-variant-numeric:tabular-nums}
+.ktArena .ktField{overflow:hidden;position:relative;min-width:0;min-height:0;border:1px solid #2c5275;border-radius:18px;background:#07142c}
+.ktArena canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none;pointer-events:auto}
+.ktArena .ktHint{position:absolute;z-index:3;top:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:97%;text-align:center;font-size:clamp(12px,3.3vw,15px);line-height:1.15;color:#d9fffb;background:#041329de;border-radius:15px;padding:6px 10px;pointer-events:none}
+.ktArena footer{flex-direction:column;align-items:stretch}
+.ktArena .ktActions button,.ktArena .ktAim button{flex:1}
+.ktArena .ktActions button.ktGold{flex:1.4}
+.ktArena .ktActions button[data-a=toss]{flex:1.2}
+.ktArena .ktModal{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;background:#051123ec;padding:12px}
+.ktArena .ktSheet{width:min(100%,440px);margin:auto;text-align:center}
+.ktArena .ktSheet strong{color:#7df6e4}
+.ktArena .ktSheet p{margin:8px 0;font:600 14px/1.28 system-ui,sans-serif;color:#c5d6ec}
+.ktArena .ktSheet h3{font-size:clamp(18px,4.6vw,23px);margin-bottom:8px}
+.ktArena .ktRow{padding:7px 0;text-align:left;border-bottom:1px solid #395471;font-size:14px}
+.ktArena .ktRow small{font-size:12px;letter-spacing:0;margin:3px 0 0}
+.ktArena .ktRow button{min-width:88px;color:#ffdf82}
+.ktArena .ktLoot{margin:8px 0;font-size:13px}
+.ktArena .ktLoot span{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:5px;background:#12243f;border-radius:8px;margin:3px 0;padding:7px 9px;color:#bdd2ed}
+.ktArena .ktLoot b{color:#ffdc89;white-space:nowrap}
+.ktArena .ktLoot .ktWon{background:#113842;color:#75f3e0}
+@media(max-width:370px){.ktArena .ktActions button,.ktArena .ktAim button{padding-inline:3px;font-size:12px}.ktArena .ktActions button[data-a=toss]{flex:1.36}.ktArena .ktBox{gap:5px}.ktArena .ktLoot span{padding:5px}.ktArena .ktModal{padding:8px}}
+@media(max-height:560px) and (orientation:landscape){
+.ktArena .ktBox{width:min(100%,930px);max-height:100%;grid-template-columns:minmax(0,1fr) clamp(176px,32vw,250px);grid-template-rows:auto auto minmax(0,1fr);gap:5px 9px}
+.ktArena .ktField{grid-area:1/1/4/2}
+.ktArena header{grid-area:1/2}
+.ktArena h2{font-size:17px}
+.ktArena footer{grid-area:3/2;justify-content:flex-end;overflow-y:auto;touch-action:pan-y}
+.ktArena .ktStats{grid-area:2/2;font-size:11px}
+.ktArena .ktActions{flex-wrap:wrap}
+.ktArena .ktActions button,.ktArena .ktActions button.ktGold,.ktArena .ktActions button[data-a=toss]{flex:1 1 43%;padding:5px 3px;min-height:42px;font-size:12px}
+.ktArena .ktAim button{padding:4px 1px;min-height:40px;font-size:11px}
+.ktArena .ktHint{font-size:12px}
+.ktArena .ktModal{padding:8px}
+}

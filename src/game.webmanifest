@@ -1,12 +1,13 @@
 {
   "id":"./",
   "lang":"ru",
-  "name":"Качки — Битва за зал",
+  "name":"Качки — Путь восьми рун",
   "short_name":"Качки",
-  "description":"Тренажёрный зал и силовые дуэли для двоих.",
+  "description":"Магия рун, тренировки и дуэли для 1–3 игроков.",
   "start_url":"./",
   "scope":"./",
   "display":"standalone",
+  "orientation":"landscape",
   "background_color":"#071534",
   "theme_color":"#071534",
   "icons":[

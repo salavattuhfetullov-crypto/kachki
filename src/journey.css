@@ -1,0 +1,227 @@
+@media(min-aspect-ratio:18/10) and (max-aspect-ratio:219/100){#cover img{object-position:center top}}
+@media(min-aspect-ratio:60/100) and (max-aspect-ratio:1/1){#cover img{height:100%;object-position:50% 34%}}
+.team2{--team:#b8ff6a;--coat:#5a9c16}
+.strap b{font-size:.198em}
+.menuStack .btn.gold{letter-spacing:0}
+#gui .rail{gap:21px}
+#gui .petOrb{background:linear-gradient(#23ad95,#0a4367);box-shadow:inset 0 0 0 2px #56e9d8,0 3px 0 #03102e}
+#gui .heroOrb{background:linear-gradient(#d86425,#81313c);box-shadow:inset 0 0 0 2px #ffbb5c,0 3px 0 #03102e}
+#face{display:grid;place-items:center;overflow:hidden;border-radius:12px;width:100%;height:100%}
+#face svg{max-width:100%;max-height:100%}
+#field #gui{--floor:calc(var(--base) + clamp(53px,6.65vh,77px))}
+#pathInfo{position:absolute;bottom:calc(var(--base) + 7px);left:50%;transform:translateX(-50%);background:linear-gradient(#102c53ec,#061834f7);border:1px solid #6f98bd98;box-shadow:0 3px 0 #020922;border-radius:13px;width:min(84vw,440px);padding:5px 13px 7px;display:grid;align-items:center;grid-template-columns:1fr auto;gap:4px;text-align:left;white-space:nowrap;line-height:1}
+#pathInfo b{font:400 13px/1 var(--face);color:white}
+#pathInfo small{font:800 12px/1 var(--body);color:var(--ac)}
+#pathInfo i{grid-column:span 2;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+#pathInfo u{height:5px;background:#48618a;border-radius:2px;box-shadow:inset 0 1px 2px #06183d}
+#pathInfo u.on{background:var(--ac);box-shadow:0 0 7px color-mix(in srgb,var(--ac) 46%, transparent)}
+#actionsRune{position:absolute;display:flex;flex-direction:column;align-items:center;gap:16px;right:calc(var(--edgeR) + 1vw);bottom:calc(var(--floor) + var(--pad) + 25px)}
+#actionsRune button{background:linear-gradient(150deg,#244985ed,#0d193af7);border:2px solid #071534;box-shadow:inset 0 0 0 1.6px var(--ac,#83c5ff),0 3px 0 #06132f;position:relative;width:52px;height:52px;border-radius:50%;color:var(--ac,#ebf7ff)}
+#actionsRune button:active{translate:0 2px}
+#cast span{position:absolute;top:88%;left:50%;transform:translateX(-50%);color:white;font:400 11px/1 var(--face);-webkit-text-stroke:3px #070d27;paint-order:stroke fill}
+#hop svg{filter:drop-shadow(0 2px #041128)}
+#effort{position:absolute;right:calc(var(--edgeR) + 2.4vw);bottom:calc(var(--floor) + var(--pad) + 8px);width:var(--pad);height:9px;border-radius:10px;background:#0b1536;border:1px solid #83a3d8;box-shadow:0 2px #05163b}
+#effort i{position:absolute;left:24%;width:22%;background:#ffcb27;inset-block:0;border-radius:4px}
+#effort b{position:absolute;top:-3px;bottom:-3px;width:4px;border-radius:5px;background:white;box-shadow:0 1px 2px #222}
+#effort.exact i{background:#aaff73}
+#nest{border:2px solid #63f4ce;color:#b5ffe5;background:#0a2c39ef;padding:6px 11px;position:absolute;top:0;left:0;border-radius:12px;box-shadow:0 2px #062032;font:400 12px/1 var(--face)}
+#runeReward{position:absolute;top:calc(var(--edgeY) + var(--uh) + 100px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:72vw;color:var(--ac);background:linear-gradient(110deg,#081a35f9,#102044e3);border:1.6px solid var(--ac);box-shadow:0 4px 0 #030b25b8;padding:8px 14px;border-radius:16px;will-change:opacity,transform}
+#runeReward b,#runeReward small{display:block;color:white}
+#runeReward b{font:400 16px/1.1 var(--face)}
+#runeReward small{font-size:12px;color:var(--ac);max-width:44vw}
+#runeReward.show{animation:miniup 1.69s both}
+@keyframes miniup{0%{opacity:0;transform:translate(-50%,15%) scale(.8)}13%,72%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-24%)}}
+#stonePrompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--floor) + var(--pad) + 35px);background:linear-gradient(171deg,#ffed7d,#ffb51a);border:3px solid #261433;border-radius:20px;box-shadow:inset 0 0 0 2px #fff499,0 4px 0 #a5500a,0 7px 0 #271123,0 11px 20px #0005;text-align:left;gap:9px;padding:8px 24px 8px 12px;white-space:nowrap;color:#281425}
+#stonePrompt b,#stonePrompt small{display:block}
+#stonePrompt b{font-size:18px}
+#stonePrompt small{color:#7d3b12;font:800 13px/1.2 var(--body);letter-spacing:.03em}
+#stonePrompt:active{bottom:calc(var(--floor) + var(--pad) + 32px)}
+#field.primed #tags,#field.primed .coachWrap,#field.primed #actionsRune,#field.primed .trainpad,#field.primed .stick,#field.primed .midFoot,#field.primed .rail,#field.primed .friend{display:none}
+#field.primed #stonePrompt{bottom:calc(var(--base) + 14.5vh);min-width:min(86vw,268px)}
+#field.primed:before{content:'КРЫША ЗАКАТА';position:absolute;top:calc(var(--edgeY) + var(--uh) + 27px);left:50%;transform:translateX(-50%);color:#fff;font:400 clamp(18px,4.4vw,36px)/1 var(--face);letter-spacing:.05em;text-shadow:0 3px #061230,0 0 12px #092362;white-space:nowrap;z-index:2;pointer-events:none}
+#field.cut #tags,#field.cut #gui,#field.cut #float{display:none}
+#cinema{position:absolute;inset:0;isolation:isolate;z-index:12;display:grid;justify-items:center;overflow:hidden;pointer-events:auto;background:linear-gradient(#010725bd,transparent 23% 60%,#040c2bcb)}
+.sceneTop,#filmRunes,.sceneCaption,#skipRune{position:absolute}
+.sceneTop{display:flex;align-items:center;gap:9px;top:calc(var(--top) + 3.5vh);font:400 14px var(--face);letter-spacing:.13em;color:var(--ac);text-shadow:0 2px 6px #000}
+#skipRune{right:var(--edgeR);top:var(--edgeY);color:#eefaff;border-radius:11px;background:#071535c9;font:800 13px var(--body);padding:10px 12px;z-index:3}
+#filmRunes{display:flex;gap:6px;top:calc(var(--top) + 10vh);color:var(--ac)}
+.sceneCaption{bottom:calc(var(--base) + 8.2vh);text-align:center;max-width:95vw}
+.sceneCaption h2{color:#fff;font:400 clamp(28px,min(7.7vw,10vh),108px)/1.07 var(--face);text-transform:uppercase;letter-spacing:-.03em;paint-order:stroke fill;-webkit-text-stroke:.13em #05102e;filter:drop-shadow(0 .08em 0 #181d36)}
+.sceneCaption p{color:var(--ac);text-shadow:0 2px 5px #02061e;font:400 clamp(14px,min(3.9vw,4.8vh),29px) var(--face);margin:8px 0 0}
+#awaken{width:auto;min-width:min(88vw,302px);margin:14px auto 0}
+.filmVeil{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.crack .filmVeil{animation:thunder .72s ease-out both}
+@keyframes thunder{0%{background:#fffadbdb}40%{background:#ffe89525}100%{background:transparent}}
+.sigils{display:flex;justify-content:center;gap:clamp(2px,1vw,8px);margin:11px auto}
+.sigil{display:flex;align-items:center;justify-content:center;border-radius:10px;width:clamp(26px,7vw,38px);aspect-ratio:1;border:1px solid #547da3;background:#061635cc;color:#7992b1}
+.sigil svg{width:75%;height:75%}
+.sigil.shine{color:#ffe278;background:linear-gradient(#513032,#2a1825);border-color:#ffcd49;box-shadow:0 0 9px #f7a62252}
+.nextRune{display:flex;gap:14px;align-items:center;justify-content:center;background:radial-gradient(ellipse at 2% 48%,#25538e,#091832);border:1px solid var(--ac);padding:9px;border-radius:17px}
+.nextRune>svg{max-width:32%}
+.nextRune>div{text-align:left}
+.nextRune h3{font-size:clamp(18px,5vw,25px);color:var(--ac)}
+.nextRune small{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.nextRune span{font-size:13px;color:#c9e6ff}
+.powerStep{font:400 18px var(--face);text-align:center;color:#ffdd5f}
+.heroList,.stepList{display:grid;gap:7px;margin:9px 0 14px}
+.heroRow,.stepList>div{background:#071735e8;border:1px solid #2e5585;border-radius:14px;padding:9px;display:flex;text-align:left;align-items:center;gap:10px}
+.heroRow h3{font:400 18px/1.1 var(--face);color:var(--ac)}
+.heroRow small{color:#c6def9;font-size:12px}
+.heroRow>div{flex:1}
+.heroRow>div>div{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.heroRow button{padding:7px 8px;border:1px solid #507ab7;border-radius:9px;background:#184282;color:white;font:800 12px/1.18 var(--body)}
+.heroRow button:not(:disabled):active{background:#1767bd}
+.heroRow button[data-do="replay"]{background:#683878;border-color:#dc97ff}
+.heroRow button[data-do="travel"]{background:#17555c;border-color:#37d6b3}
+.heroRow.sealed>svg:first-child{filter:grayscale(.45);opacity:.69}
+.stepList>div{display:grid;grid-template-columns:2em 1fr 4em;padding:8px 12px;gap:6px;font-size:14px}
+.stepList>div b:last-child{text-align:right}
+.stepList .passed{color:#8cf3c8}
+.stepList .current{border-color:#ffdf4f;background:#5a392b;color:#ffdf4f}
+.volumes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px auto}
+.volumes label{display:grid;gap:3px;font-size:12px;color:#d0e6ff}
+.volumes input{width:100%;accent-color:#ffc82b}
+#gui.twin #actionsRune,#gui.twin #effort{display:none}
+#gui.twin #pathInfo{width:min(38vw,320px)}
+#gui.twin #twoKeys{margin-bottom:-24px}
+@media(max-width:700px){
+ #actionsRune button{width:45px;height:45px}
+ #actionsRune{right:calc(var(--edgeR) + 1px)}
+ #effort{right:var(--edgeR)}
+ #runeReward{top:calc(var(--edgeY) + var(--uh) + 116px)}
+ #field #gui .rail{gap:19px}
+ #gui .coachWrap{max-width:calc(100vw - 120px)}
+ #coach{white-space:normal;text-align:center;line-height:1.1}
+ #filmRunes{gap:3px;top:calc(var(--top) + 13.5vh)}
+ .sceneTop{font-size:12px;left:var(--edgeX);top:var(--edgeY);height:36px}
+ #pathInfo{max-width:calc(100vw - 32px)}
+ .heroRow{gap:5px}
+ .heroRow>svg:first-child{width:50px}
+ .heroRow button{font-size:11px;padding:7px}
+}
+@media(max-height:700px) and (orientation:portrait){
+ #field{--orb:39px;--pad:clamp(80px,24.5vw,104px)}
+ #field #gui .rail{gap:16px}
+ #gui .orb>span{font-size:10px;bottom:-11px}
+ #actionsRune{bottom:calc(var(--floor) + var(--pad) + 18px)}
+ #actionsRune button{width:41px;height:41px}
+ #gui .coachWrap{bottom:calc(var(--floor) + var(--pad) + 14px)}
+ #gui .midFoot{gap:6px}
+ .mapBtn{font-size:11px}
+ #runeReward{top:calc(var(--edgeY) + var(--uh) + 92px);padding:4px 8px}
+}
+@media(max-height:535px) and (orientation:landscape){
+ #field #gui{--floor:calc(var(--base) + 11px);--orb:38px}
+ #gui .rail{flex-flow:row wrap;gap:19px 13px;max-width:93px}
+ #pathInfo{bottom:auto;top:var(--edgeY);width:clamp(176px,30vw,274px);left:47%;padding:5px 8px}
+ #pathInfo b,#pathInfo small{font-size:10px}
+ #pathInfo i{gap:2px}
+ #actionsRune{bottom:calc(var(--floor) + var(--pad) + 17px);right:var(--edgeR);flex-direction:row;gap:9px}
+ #actionsRune button{width:40px;height:40px}
+ #cast span{display:none}
+ #hop svg{height:21px}
+ #gui #streak{top:calc(var(--edgeY) + 41px)}
+ #gui #together{top:calc(var(--edgeY) + 72px)}
+ #filmRunes{top:calc(var(--top) + 15vh)}
+ #runeReward{top:calc(var(--edgeY) + 49px);left:auto;right:9px;transform:none;padding:4px 9px;max-width:26vw}
+ #runeReward.show{animation:none}
+ #runeReward small{font-size:10px}
+ #runeReward b{font-size:12px}
+ #field.primed:before{top:calc(var(--top) + 16vh);font-size:18px}
+ #field.primed #stonePrompt{bottom:calc(var(--base) + 5.2vh);min-width:170px;padding:4px 12px 4px 7px}
+ #stonePrompt b{font-size:15px}
+ #stonePrompt svg{width:32px}
+ .sceneCaption{bottom:calc(var(--base) + 5vh)}
+ #awaken{min-height:43px;font-size:14px;margin-top:6px}
+ #gui.twin #twoKeys{display:none}
+}
+@media(max-height:535px) and (orientation:landscape) and (max-width:785px){
+ #pathInfo{left:49%;max-width:160px}
+ .plate.friend{font-size:11px}
+ #peerPower{display:none}
+}
+@media (max-width:640px) and (orientation:landscape){
+ #pathInfo{top:calc(var(--edgeY) + 42px)}
+ #gui #streak{left:68%;top:calc(var(--edgeY) + 43px)}
+ #gui .twin #pathInfo{display:none}
+}
+.calm #runeReward.show,.calm .filmVeil{animation:none}
+
+/* Landscape progression sheets. The overlay supplies the safe-area insets.
+   Keep #sheet as the only scroll owner (the game restores its scrollTop). */
+@media (orientation:landscape) and (min-width:500px){
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet){
+  --inside:clamp(11px,2vw,18px);
+  width:min(100%,780px);padding-bottom:15px;scroll-padding-top:58px;
+  overflow-wrap:anywhere;touch-action:pan-y;
+ }
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet)>header{
+  grid-column:1/-1;min-height:48px;margin-bottom:7px;padding-block:4px;
+ }
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet) h2{font-size:clamp(18px,3vw,23px)}
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet)>.sides{grid-column:1/-1;margin-bottom:7px}
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet)>.sigils{gap:clamp(2px,.58vw,6px);margin:2px 0}
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet) .sigil{
+  width:clamp(21px,3.8vw,33px);min-width:0;border-radius:8px;
+ }
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet)>p{font-size:13px;line-height:1.28;margin:0}
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet)>p.tiny{font-size:12px;margin:5px 0}
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet) :is(.btn,.textbtn){
+  min-height:44px;padding:5px 8px;line-height:1.15;
+ }
+ #sheet:is(.heroesSheet,.pathSheet,.portalSheet) .btn{font-size:clamp(14px,2.1vw,17px);margin:0}
+ #sheet:is(.heroesSheet,.pathSheet){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;column-gap:9px;
+ }
+ #sheet:is(.heroesSheet,.pathSheet)>:is(.heroList,.stepList){grid-column:1/-1;margin:7px 0 9px}
+ #sheet.heroesSheet>.btn{grid-column:1/-1;justify-self:center;max-width:380px}
+ #sheet .heroList{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #sheet .heroRow{gap:7px;padding:7px}
+ #sheet .heroRow>svg:first-child{width:clamp(38px,6.6vw,57px);height:auto}
+ #sheet .heroRow>div{min-width:0}
+ #sheet .heroRow h3{font-size:clamp(14px,2.1vw,18px)}
+ #sheet .heroRow small{display:block;font-size:12px;line-height:1.23;margin-top:3px}
+ #sheet .heroRow button{flex:1 0 auto;min-height:38px;font-size:12px;padding:5px}
+ #sheet .stepList{
+  grid-template-rows:repeat(5,auto);grid-auto-flow:column;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 9px;
+ }
+ #sheet .stepList>div{
+  grid-template-columns:auto minmax(0,1fr) auto;gap:8px;
+  padding:5px 9px;border-radius:10px;font-size:13px;line-height:1.15;
+ }
+ #sheet.portalSheet{
+  display:grid;grid-template-columns:minmax(0,43%) minmax(0,1fr);
+  column-gap:clamp(10px,2vw,18px);align-items:center;
+ }
+ /* Explicit rows also work without the two-player switch or after the final seal. */
+ #sheet.portalSheet>header{grid-row:1}
+ #sheet.portalSheet>.sides{grid-row:2}
+ #sheet.portalSheet>.nextRune{grid-area:3/1/7/2;align-self:stretch;gap:9px;padding:8px}
+ #sheet.portalSheet>.nextRune svg{height:auto;max-width:35%}
+ #sheet.portalSheet>.nextRune h3{font-size:clamp(16px,2.7vw,22px)}
+ #sheet.portalSheet>.sigils{grid-area:7/1}
+ #sheet.portalSheet>.powerStep{grid-area:3/2;font-size:16px}
+ #sheet.portalSheet>.track{grid-area:4/2;margin:5px 0 7px}
+ #sheet.portalSheet>p{grid-area:5/2}
+ #sheet.portalSheet>p.tiny{grid-area:6/2}
+ #sheet.portalSheet>.actions{grid-area:7/2;margin-top:7px}
+ #sheet.portalSheet>.actions+.textbtn{grid-area:8/2;margin-top:6px}
+}
+@media (orientation:landscape) and (min-width:500px) and (max-width:759px){
+ #sheet .heroRow button{flex:1 1 43%;font-size:11.5px;padding-inline:3px}
+ #sheet .heroRow.sealed>svg:last-child{width:16px}
+ #sheet.portalSheet>.nextRune{flex-direction:column;gap:4px}
+ #sheet.portalSheet>.nextRune svg{width:clamp(45px,18vh,70px);max-width:65%}
+ #sheet.portalSheet>.nextRune>div{text-align:center}
+}
+@media (orientation:landscape) and (min-width:500px) and (max-height:350px){
+ #sheet.pathSheet>header{padding-block:2px;min-height:44px;margin-bottom:3px}
+ #sheet.pathSheet .sigil{width:23px}
+ #sheet.pathSheet .stepList{row-gap:3px;margin:4px 0 6px}
+ #sheet.pathSheet .stepList>div{padding-block:3px;font-size:12px}
+}
+@media (orientation:landscape) and (max-height:535px){
+ /* In local co-op the pause control is in the middle of the top row. */
+ #gui.twin #pathInfo{top:calc(var(--edgeY) + var(--uh) + 10px);left:50%}
+}

@@ -71,7 +71,7 @@ export class Duel{
     this.real=0;this.finished=false;
     this.before=g.players.map(p=>({x:p.x,z:p.z,yaw:p.yaw,rx:p.rx}));
     g.ui.close();g.clearInput();g.fx.reset();g.ui.hideToast();
-    g.players.forEach(p=>{
+    g.players.slice(0,2).forEach(p=>{
       p.target=null;p.auto=0;p.speed=0;p.streak=0;p.x=p.id?1.31:-1.31;p.z=2.4;p.yaw=p.id?-.16:.16;
       p.action='idle';p.duration=0;p.phase=0;p.vx=p.vz=0;
     });
@@ -147,7 +147,7 @@ export class Duel{
     if(this.finished)return;
     this.playhead+=Math.min(.11,dt);
     const t=this.clock();
-    for(const p of this.g.players){
+    for(const p of this.g.players.slice(0,2)){
       if(p.action==='duel'){p.elapsed+=dt;p.phase=clamp(p.elapsed/p.duration,0,1);if(p.phase>=1){p.phase=0;p.action='idle'}}
     }
     if(t<0){
@@ -186,7 +186,7 @@ export class Duel{
     const winner=s[0]===s[1]?-1:Number(s[1]>s[0]);
     const tie=winner<0,won=winner===g.me||g.both&&!tie;
     const reward=i=>tie?20:winner===i?40:10;
-    for(const p of g.players){
+    for(const p of g.players.slice(0,2)){
       p.action=tie?'idle':winner===p.id?'win':'lose';p.phase=0;p.elapsed=0;
       if(g.both||p.id===g.me){p.duels++;if(p.id===winner)p.wins++;pay(p,reward(p.id));g.save(p)}
     }
@@ -204,12 +204,12 @@ export class Duel{
   }
   pose(dt){
     if(!this.finished)return;
-    for(const p of this.g.players){p.elapsed+=dt;p.phase=Math.min(p.elapsed,1)}
+    for(const p of this.g.players.slice(0,2)){p.elapsed+=dt;p.phase=Math.min(p.elapsed,1)}
     if(this.result&&performance.now()>this.showAt){this.result();this.result=null}
   }
   clean(){
     const g=this.g;
-    for(const p of g.players)Object.assign(p,this.before[p.id],{duration:0,action:'idle',elapsed:0,speed:0,phase:0});
+    for(const p of g.players.slice(0,2))Object.assign(p,this.before[p.id],{duration:0,action:'idle',elapsed:0,speed:0,phase:0});
     by('gui').hidden=false;by('tags').hidden=false;by('versus').innerHTML='';by('versus').hidden=true;
     g.clearInput();g.requestSync();
   }

@@ -8,7 +8,7 @@ const image=name=>new Promise((resolve,reject)=>{
 export async function arena2D(canvas){
   const [hall,blue,red]=await Promise.all(['hall','blue','red'].map(image));
   const gl=canvas.getContext('2d',{alpha:false});
-  const sheets=[blue,red];
+  const sheets=[blue,red,blue];
   const cam=wideCam(),v=new T.Vector3(),caster=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0);
   let w=0,h=0,ox=0,oy=0,scale=1,init=true,dpr=1;
   const pos=(x,y,z)=>{v.set(x,y,z).project(cam);return [(v.x+1)*1152,(1-v.y)*720]};
@@ -41,7 +41,21 @@ export async function arena2D(canvas){
       sprite(0,sequence.length-1,bx,chest.y,unit*3.94,.09*hit*d,d===-1);
     }
     const rev=kind==='punch'||kind==='run'?p.yaw<0:false;
-    sprite(p.id,start+j,chest.x,chest.y+(big?.025:-.03)*unit,s,0,rev);
+    gl.save();
+    const hue=[0,19,225,68,155,268,105,347,173][p.skin||0];
+    if(p.id===2||hue)gl.filter='hue-rotate('+(p.id===2?-115:hue)+'deg)';
+    sprite(p.id,start+j,chest.x,chest.y+(big?.025:-.03)*unit-Math.sin(Math.PI*(p.jump||0))*unit,s,0,rev);
+    gl.restore();
+    if(p.aura&&p.step>=2){
+      gl.save();gl.strokeStyle=['#7bdefd','#50fed2','#8cd1ff','#bb63ff','#fc9735','#91ff58','#ff89f2','#94dfff','#ffe293'][p.skin||0];
+      gl.lineWidth=1+Math.min(5,p.step*.42);gl.shadowColor=gl.strokeStyle;gl.shadowBlur=10;
+      gl.beginPath();gl.ellipse(chest.x,chest.y,unit*.85,unit*1.25,0,0,Math.PI*2);gl.stroke();gl.restore();
+    }
+    if(!duel)for(const [i,id] of (p.orbit||[]).entries()){
+      gl.font=Math.max(15,unit*.49)+'px sans-serif';gl.textAlign='center';
+      gl.fillText(['','🐕','🦊','🗿','🐲','🐱','🐝','🦉','🐇','🦈','🐢','🐺','🐦‍🔥','🐦‍⬛'][id%16]||'✦',base.x+unit*[-.91,.91,0][i],base.y-unit*(i===2?2.36:.73+.09*Math.sin(i+t*4)))
+    }
+    if(p.skin>=7&&!duel){gl.font=Math.max(19,unit*.59)+'px sans-serif';gl.fillText('⚒',base.x+unit*.41,base.y-unit*1.1)}
   }
   const render=(g,t,dt)=>{
     const nx=canvas.clientWidth||innerWidth,ny=canvas.clientHeight||innerHeight;
@@ -49,7 +63,7 @@ export async function arena2D(canvas){
       w=nx;h=ny;dpr=Math.max(.65,Math.min(devicePixelRatio,1.6,Math.sqrt(1000000/(w*h))));
       canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);gl.setTransform(dpr,0,0,dpr,0,0);init=true;
     }
-    const me=g.players[g.me],o=g.players[1-g.me],both=g.both||g.fight;
+    const me=g.players[g.me],o=g.other,both=g.both||g.fight;
     const a=pos(me.x,1,me.z),b=pos(o.x,1,o.z);
     const center=both?.5:g.seen?.5*(1-clamp((Math.hypot(me.x-o.x,me.z-o.z)-2.4)/3,0,1)):0;
     const tx=a[0]+(b[0]-a[0])*center,ty=a[1]+(b[1]-a[1])*center;
@@ -65,7 +79,12 @@ export async function arena2D(canvas){
       const d=project(me.target.x,0,me.target.z);
       gl.strokeStyle='#ffe575';gl.lineWidth=3;gl.beginPath();gl.ellipse(d.x,d.y,15,7,0,0,Math.PI*2);gl.stroke();
     }
-    for(const p of (me.z>o.z?[o,me]:[me,o]))if(p===me||g.seen||both)draw(p,t,!!g.fight);
+    if(!g.fight){
+       const r=project(0,.15,0),e=project(-2.85,.3,0);
+       gl.save();gl.textAlign='center';gl.shadowColor='#02103d';gl.shadowBlur=7;
+       gl.fillStyle='#ffdc60';gl.font=Math.max(27,76*scale)+'px sans-serif';gl.fillText('⚒',r.x,r.y);gl.fillText('🥚',e.x,e.y);gl.restore();
+     }
+     for(const p of [...g.players].sort((a,b)=>a.z-b.z))if(g.visible(p)&&(!g.fight||p.id<2))draw(p,t,!!g.fight);
   };
   return {project,locate,render,mode:'Лёгкий режим',reset(){init=true},dispose(){canvas.width=1;canvas.height=1}};
 }

@@ -14,7 +14,8 @@ const MAX_GAME = 2048
 const encode = new TextEncoder()
 
 export class Room {
-  constructor({ onStatus = () => {}, onMessage = () => {}, relayOnly = false } = {}) {
+  constructor({ onStatus = () => {}, onMessage = () => {}, relayOnly = false, secondSeat = false } = {}) {
+    this.secondSeat = secondSeat
     this.onStatus = onStatus
     this.onMessage = onMessage
     this.relayOnly = relayOnly
@@ -38,7 +39,9 @@ export class Room {
     }
     this.onStatus('connecting', 'Подключаемся')
     try {
-      const channel = await makeChannel(code, !!host)
+      // Separate WebCrypto key and topic for each seat. Keep the primary
+      // input byte-for-byte compatible with two-player releases.
+      const channel = await makeChannel(this.secondSeat ? 'seat2/' + code : code, !!host)
       if (this.run !== run) return
       this.session = new Session(this, channel, !!host)
       this.session.start()

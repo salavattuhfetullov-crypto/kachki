@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import { createWardrobe } from './athlete-gear.js';
 
 // The rig faces +Z. One colored, indexed mesh per rigid part, no textures or skins.
 const PI = Math.PI, TAU = 2 * PI, { sin, cos, sqrt, abs, min, max } = Math;
@@ -23,7 +24,10 @@ const teams = [
     band: 0x106af8, seam: 0x60ceff, neon: 0x29edff, hi: 0xa2ffff },
   { skin: 0xff995d, shadow: 0xd9703b, hair: 0xd13211, shine: 0xef4e17, dark: 0x7d2018,
     top: 0xf32135, edge: 0xff5239, shade: 0xa51029, sign: 0xffdc24,
-    band: 0xff700d, seam: 0xffb62c, neon: 0xff950c, hi: 0xffed66 }
+    band: 0xff700d, seam: 0xffb62c, neon: 0xff950c, hi: 0xffed66 },
+  { skin: 0xf89a63, shadow: 0xc36636, hair: 0x213341, shine: 0x3e5a56, dark: 0x102336,
+    top: 0x76ce1f, edge: 0xb9fc39, shade: 0x238056, sign: white,
+    band: 0x97e924, seam: 0xe9ff75, neon: 0xafff39, hi: 0xf2ffa1 }
 ];
 
 // Small geometry builder. Flat faces on metal, rounded bevels on toys and fabric.
@@ -389,7 +393,8 @@ function iron(b, p, tier, bar) {
     }
     b.profile(design, count, 1, round, true);
   };
-  lathe([[-length, shaft, chrome], [length, shaft, chrome]], 1, 12, .78);
+  lathe((bar ? [-length,-.696,-.631,-.561,0,.561,.631,.696,length] : [-length,length])
+    .map(x=>[x,shaft,chrome]), 1, 12, .78);
   for (const s of [-1, 1]) {
     if (bar) lathe([[.389, .033, slate], [.662, .033, steel]], s, 12);
     lathe([[a - .022, .037, steel], [a - .013, r * .41, chrome],
@@ -402,6 +407,11 @@ function iron(b, p, tier, bar) {
     lathe([[a + w + .006, r * .61, rim], [a + w + .011, r * .59, body]], s);
     lathe([[a + w + .012, r * .375, chrome], [a + w + .023, r * .302, steel],
       [length - .003, r * .259, chrome], [length + .003, r * .211, slate]], s, 8);
+    if(bar&&tier>0)for(let l=0;l<tier;l++){
+      const offset=a+.024+(l+.5)*(w-.048)/tier;
+      lathe([[offset-.004,r,slate],[offset-.003,r*1.029,l%2?rim:steel],
+        [offset+.003,r*1.029,slate],[offset+.004,r,body]],s,16);
+    }
   }
 }
 
@@ -464,9 +474,9 @@ function guard(obj, side, jab, wind, growth, sway) {
 }
 
 export function createAthlete(id) {
-  id = id === 1 ? 1 : 0;
+  id = id === 2 ? 2 : id === 1 ? 1 : 0;
   const p = teams[id], lead = id ? -1 : 1;
-  const root = new T.Group(); root.name = id ? 'Blaze' : 'Volt';
+  const root = new T.Group(); root.name = ['Volt', 'Blaze', 'Lime'][id];
   const cloth = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x151220, shininess: 21 });
   const metal = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x4c5371, shininess: 32 });
   const glint = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide });
@@ -504,7 +514,7 @@ export function createAthlete(id) {
     });
     b.emblem(star, .322, n === 0 ? lemon : gold, .012, 0xc37913);
   }, metal));
-  let gearTier = -1;
+  let gearTier = -1, steelShape, steelBend, bentBy = 0;
   const noGear = new T.BufferGeometry();
   const bar = part(trunk, 'Bar', noGear, metal);
   const impact = part(rig, 'Power', b => flash(b, p), glint);
@@ -521,6 +531,7 @@ export function createAthlete(id) {
       forearm: part(trunk, 'Wrist', foreGeo), hand: part(trunk, 'Grip', b => fist(b, p, s)),
       glove: part(trunk, 'Glove', b => glove(b, p, s)), weight: part(trunk, 'Dumbbell', noGear, metal) };
   });
+  const wardrobe = createWardrobe({root, rig, trunk, body, head, limbs, p, part, owned, cloth, metal, bar});
   // Only allocate currently equipped plates, and share the dumbbell between hands.
   function equip(tier) {
     if (tier === gearTier) return;
@@ -528,12 +539,16 @@ export function createAthlete(id) {
     for (const old of [limbs[0].weight.geometry, bar.geometry]) if (owned.delete(old)) old.dispose();
     const dumbbell = shape(b => iron(b, p, tier, false));
     bar.geometry = shape(b => iron(b, p, tier, true));
+    const position=bar.geometry.attributes.position.array;
+    steelShape=position.slice();steelBend=new Float32Array(position.length/3);bentBy=0;
+    for(let i=0;i<steelBend.length;i++)steelBend[i]=between(abs(position[i*3]),.562,.704);
     owned.add(dumbbell); owned.add(bar.geometry);
     for (const limb of limbs) limb.weight.geometry = dumbbell;
   }
   let lastAction = '', lastPhase = 0, swing = lead, stride = .25 * id;
   let currentGrowth = 0, currentSway = 0, currentBreath = 0;
   const proxy = new T.Object3D();
+  const grasp=vector(), inverse=new T.Quaternion();
   // Return the world position of the knuckles without changing the displayed pose.
   // The straight reaches its peak at phase .45 and retracts after .482.
   function knuckles(out) {
@@ -555,6 +570,17 @@ export function createAthlete(id) {
     const power = max(0, Number(s.power) || 0);
     const g = clamp(s.growth ?? power / (power + 150));
     const rank = max(0, s.rebirth | 0);
+    const skin=clamp(s.skin|0,0,8), level=clamp(s.step|0,0,10);
+    const cast=clamp(s.cast||0), ascend=clamp(s.ascend||0), jump=clamp(s.jump||0);
+    const pull=clamp(s.pull||0), tug=between(pull,0,.14);
+    const form=s.form||skin, finale=form===8&&ascend>0, strike=clamp(s.strike||0);
+    const slam=finale?pulse(strike,.009,.5/1.53,.39,.897):0;
+    const charge=finale?between(ascend,.146,.87)*(1-between(strike,.035,.317)):0;
+    const crush=form===5?pulse(ascend,.313,.44,.468,.665):0;
+    const airborne=sin(PI*jump), landing=pulse(jump,.753,.938,.954,1);
+    const shift=sin(PI*ascend), ability=pulse(cast,0,.244,.727,1);
+    const newPath=s.step!==undefined||s.skin!==undefined;
+    const slouch=newPath&&!skin&&!pull&&!ascend&&!cast&&action==='idle'?(level?.17:1)*(1-g):0;
     const phase = clamp(s.phase || 0), speed = clamp(s.speed ?? 1);
     const walking = action === 'walk', running = action === 'run', moving = walking || running;
     const curl = action === 'curl', duel = action === 'duel', boxing = action === 'punch';
@@ -582,12 +608,17 @@ export function createAthlete(id) {
     const contact = running ? .377 : .58, gait = TAU * (stride - contact * .5);
     const step = -sin(gait) * pace, bounce = (running ? -1 : 1) * cos(2 * gait) * pace;
     const celebrate = win ? .77 + .23 * sin(tt * 6.8) : 0;
-    const rise = reborn ? pulse(phase, .075, .455, .545, .925) : 0;
-    const hop = reduced ? 0 : win ? .089 * max(0, sin(tt * 6.8)) ** 2 : .231 * rise;
-    const effort = max(lift, squat, punch, rise);
+    const rise = ascend ? shift : reborn ? pulse(phase, .075, .455, .545, .925) : 0;
+    const hop = reduced ? 0 : win ? .089 * max(0, sin(tt * 6.8)) ** 2
+      : finale?.063*rise:form===5&&ascend?.423*pulse(ascend,.005,.234,.25,.434):.231 * rise;
+    const effort = max(lift, squat, punch, rise, tug, ability);
     const pressDip = pressing ? pulse(phase, 0, .084, .097, .24) : 0;
     rig.scale.setScalar(1 + .205 * g + .023 * min(1, rank) + (reduced ? 0 : .049 * rise));
-    rig.rotation.y = reborn && !reduced ? TAU * between(phase, .055, .912) : 0;
+    const flip=!reduced&&form===1&&ascend?-TAU*between(ascend,.256,.809):0;
+    rig.rotation.set(flip,reborn&&!ascend&&!reduced?TAU*between(phase,.055,.912):0,0);
+    // Pivot the aerial roll about the athlete's mid-point, not the feet.
+    const centre=rig.scale.x*(1.042+hop);
+    rig.position.set(0,centre*(1-cos(flip)),-centre*sin(flip));
 
     // Hips move back as the knees fold. The shoes are independent contact targets.
     upperBody(trunk, swing, punch, wind, breath, sway);
@@ -599,11 +630,20 @@ export function createAthlete(id) {
       - .048 * lift * (curl || duel) - .064 * celebrate;
     trunk.rotation.y += (running ? .216 : .146) * step + (duel ? -.097 * liftingSide * lift : 0);
     trunk.rotation.z += .025 * step - .046 * lose;
+    const strain=reduced?0:sin(t*39)*(.015*tug*pull+.008*(level>=6?press:0));
+    trunk.position.y-=.03*slouch+.092*landing+.108*tug-.045*pull+.046*(skin===5?ability:0)+.243*slam+.193*crush;
+    trunk.position.z+=.021*slouch+.074*tug+.066*ability;
+    trunk.rotation.x+=.109*slouch+.153*landing+(.384-.436*pull)*tug+strain+.136*airborne;
+    trunk.rotation.x+=.419*slam+.226*crush-.079*charge;
+    if(skin===4)trunk.rotation.x+=.29*ability;
+    if(skin===5||skin>=7)trunk.rotation.x+=ability*(.37*between(cast,.36,.54)-.181);
+    if(skin===1||skin===2||skin>=7)trunk.rotation.y-=.274*ability;
     const { x: hipX, y: hipY, z: hipZ } = trunk.position;
     const { x: tilt, y: yaw, z: roll } = trunk.rotation;
     hips.position.copy(trunk.position); hips.rotation.y = -.069 * step;
     hips.scale.set(1 + .29 * g, 1 + .065 * g, 1 + .155 * g);
-    const bodyWidth = 1 + .391 * g, height = 1 + .043 * g + .019 * breath + .092 * press;
+    const rookie=newPath&&!skin?1-g:0;
+    const bodyWidth = 1 + .391 * g - .145*rookie, height = 1 + .043 * g + .019 * breath + .092 * press;
     body.scale.set(bodyWidth, height, 1 + .254 * g + .038 * effort + .012 * breath);
     champ.scale.set(1 + .285 * g, 1, 1 + .188 * g); champ.visible = rank > 0;
 
@@ -611,7 +651,8 @@ export function createAthlete(id) {
       (squatting ? .089 : 0) - .072 * press + .013 * lift);
     neck.rotation.set(-.127 - tilt * .68 - .096 * press + .056 * squat + .276 * lose
       - .116 * celebrate + .011 * sway, -.77 * yaw + .034 * sway, -.52 * roll + .015 * breath, 'YXZ');
-    head.scale.setScalar(1 + .026 * g);
+    const headSize = newPath?1/(1+.191*g):1 + .026 * g;
+    head.scale.setScalar(headSize);head.position.y=.236*headSize;
     tails.rotation.set(.15 * sin(tt * 5.2) + .175 * bounce, .11 * sway - lead * .39 * pace,
       lead * (.079 * sin(tt * 5.9) - .17 * bounce + .065 * lift));
     const blink = (tt + .75) % 3.97;
@@ -627,17 +668,23 @@ export function createAthlete(id) {
       medals[j].position.set((j - .5 * (min(rank, 3) - 1)) * .076, .164, 0);
     }
 
-    const spread = .378 + .144 * g;
-    const shoulderY = .431 * height + .075 * press - .038 * lose + .019 * effort;
+    const spread = .378 + .144 * g-.045*rookie;
+    const shoulderY = .431 * height + .075 * press - .038 * lose + .019 * effort-.05*slouch;
     const barX = .561 + .135 * g, barY = pressing ? .427 + 1.017 * press + .053 * g : .479 + .017 * g;
     const barZ = pressing ? .329 + .049 * g + .102 * sin(PI * press)
       - .323 * between(press, .797, 1) : -.154 - .030 * g;
     bar.visible = pressing || squatting;
     if (bar.visible) {
       bar.position.set(0, barY, barZ); bar.scale.set(1 + .233 * g, 1 + .075 * g, 1 + .075 * g);
+      const sag=(newPath?.006+.005*tier+.018*effort+abs(strain):0);
+      if(abs(bentBy-sag)>.0005){
+        const attr=bar.geometry.attributes.position;
+        for(let i=0;i<steelBend.length;i++)attr.array[i*3+1]=steelShape[i*3+1]-steelBend[i]*sag;
+        attr.needsUpdate=true;bentBy=sag;
+      }
     }
     impact.visible = false;
-    aura.visible = !reduced && reborn && rise > .01;
+    aura.visible = !reduced && s.aura!==false && (reborn||ascend) && rise > .01&&!finale;
     if (aura.visible) {
       aura.position.set(0, 1.122 + hop, -.17); aura.rotation.set(-.2, -rig.rotation.y, .64 * phase, 'YXZ');
       aura.scale.setScalar(.71 + phase * .94); glint.opacity = min(1, 1.5 * rise);
@@ -656,17 +703,19 @@ export function createAthlete(id) {
       const footAngle = pace * (flight > 0
         ? lerp(toe, heel, ease(flight)) + (running ? .391 : .165) * sin(TAU * flight)
         : heel * (1 - between(ground, 0, .158)) + toe * between(ground, .779, 1));
-      const footScale = 1 + .155 * g;
+      const footScale = newPath?1/(1+.173*g):1 + .155 * g;
       const edge = footAngle > 0 ? .2615 : -.1535;
       const soleY = (ANKLE * cos(footAngle) + edge * sin(footAngle)
         - .018 * (cos(footAngle) + abs(sin(footAngle)) - 1)) * footScale;
       const footZ = moving ? (running ? .304 : .229) * travel * pace
         + (ANKLE * sin(footAngle) + edge * (1 - cos(footAngle))) * footScale
         : boxing ? -.106 * lead * side : .023 * side * lead;
-      leg.ankle.set(side * (.184 + .06 * g + (squatting ? .065 : boxing ? .043 : 0)),
-        soleY + hop + air * (running ? .163 : .061) * pace, footZ);
+      leg.ankle.set(side * (.184 + .06 * g + (squatting ? .065 : boxing ? .043 : 0)
+        +.069*pull+.042*landing-.022*slouch),
+        soleY + hop + (1-airborne)*air * (running ? .163 : .061) * pace+airborne*(side===lead?.173:.081),
+        footZ*(1-airborne)+side*lead*airborne*.163-.107*pull+side*.086*tug);
       leg.foot.position.copy(leg.ankle);
-      leg.foot.rotation.set(footAngle, side * (moving ? .036 : .139 + .154 * squat), 0, 'YXZ');
+      leg.foot.rotation.set(footAngle+.257*airborne, side * (moving ? .036 : .139 + .154 * squat), 0, 'YXZ');
       leg.foot.scale.setScalar(footScale);
       leg.hip.set(hipX + side * (.151 + .047 * g), hipY, hipZ + .013 * drive);
       bend(leg.hip, leg.ankle, THIGH, CALF, side * (.15 + .24 * squat), 0, 1);
@@ -703,15 +752,15 @@ export function createAthlete(id) {
           impact.position.z += .26 * cos(root.rotation.y);
           impact.position.y += .095;
           impact.rotation.set(-.31, -root.rotation.y, side * progress * .44, 'YXZ');
-          impact.scale.setScalar((1.05 + .751 * ease(progress)) * (1 + .154 * g));
+          impact.scale.setScalar((1.05 + .751 * ease(progress)) * (1 + .154 * g)*(level>=3?1.27:1));
           glint.opacity = pulse(progress, 0, .084, .245, 1);
         }
-      } else if (moving) {
+      } else if (moving&&!ascend) {
         reachX = spread + .091 + .095 * g;
         reachY = (running ? .199 : -.032) + (running ? .14 : .041) * -drive;
         reachZ = (running ? .139 : .068) - (running ? .366 : .281) * drive;
         px = .132; py = -1; pz = -.89; angle = -.44 * drive; twist = -.371 * side;
-      } else if (win || reborn) {
+      } else if (win || reborn || ascend) {
         const cheer = win ? 1 : ease(rise * 1.25);
         reachX = lerp(reachX, spread + .215 + .092 * celebrate + .134 * rise, cheer);
         reachY = lerp(reachY, .588 + .259 * celebrate + .367 * rise, cheer);
@@ -723,15 +772,65 @@ export function createAthlete(id) {
       } else if (duel) {
         reachX = spread + .014; reachY = .095; reachZ = .251; px = 1; py = -.334; pz = -.414;
       }
+      if(!bar.visible&&!weighted&&!boxing&&!duel){
+        if(skin>=7&&side===1&&!moving&&!win&&!lose&&!reborn){
+          reachX+=.064;reachY+=.115;reachZ+=.236;
+        }
+        if(airborne>0){
+          reachX=lerp(reachX,spread+.361,airborne);
+          reachY=lerp(reachY,side===lead?.673:.322,airborne);
+          reachZ=lerp(reachZ,.103+.14*side*lead,airborne);cant=-.621*side*airborne;
+        }
+        if(ability>0){
+          let x=spread+.206,y=.461,z=.446;
+          if(skin===1||skin===2){
+            x=side>0?.29:spread+.086;y=side>0?.576:.083;z=side>0?.691:.146;
+          }else if(skin===3){
+            x=spread+.414;y=.52;z=.153;cant=-.61*side*ability;
+          }else if(skin===4){
+            x=spread+.117;y=-.127;z=-.237;
+          }else if(skin===5||skin>=7){
+            const drop=between(cast,.316,.558);
+            x=side>0?spread+.099:spread+.159;
+            y=side>0?.963-.637*drop:.228;z=side>0?.137+.536*drop:.123;
+            px=.75;pz=-.147;
+          }else if(skin===6){x=spread+.103;y=.481+side*.114;z=.493;}
+          reachX=lerp(reachX,x,ability);reachY=lerp(reachY,y,ability);reachZ=lerp(reachZ,z,ability);
+        }
+        if(ascend&&form===5){
+          reachY=lerp(reachY,-.109,crush);reachZ=lerp(reachZ,.274,crush);
+        }
+        if(ascend&&form===6){
+          reachX=spread+.118+.217*shift;
+          reachY+=side*.145*shift;reachZ+=.183*shift;
+        }
+        if(finale){
+          reachX=lerp(reachX,spread+.215,charge);
+          reachY=lerp(reachY,side>0?.72:.417,charge);
+          reachZ=lerp(reachZ,side>0?.242:.314,charge);
+          if(side<0){reachX+=.176*slam;reachY+=.22*slam}
+        }
+      }
       target.set(reachX * side, reachY, reachZ);
+      if(slam&&side>0){
+        inverse.copy(trunk.quaternion).invert();
+        grasp.set(.451,.539*(1+.118*g),.608).sub(trunk.position).applyQuaternion(inverse);
+        target.lerp(grasp,slam);px=1;py=-.816;pz=.145;
+      }
+      if(tug&&!(form>=7&&side<0)){
+        // A world-height grip stays on the embedded handle as hips and feet slide.
+        inverse.copy(trunk.quaternion).invert();
+        grasp.set(.048*side,1.15+.061*side,.6).divideScalar(rig.scale.x).sub(trunk.position).applyQuaternion(inverse);
+        target.lerp(grasp,tug);px=.825;py=-.883;pz=-.091;
+      }
       // A soft reach transition for free hands. Shared bars always lock immediately.
-      if (!bar.visible && !weighted && !boxing && !moving && !win && !reborn && dt > 0 && lastAction)
+      if (!bar.visible && !weighted && !boxing && !moving && !win && !reborn && !pull&&!ascend&&!cast&&!jump&&dt > 0 && lastAction)
         target.lerp(hand.position, Math.exp(-min(dt, .102) * 21));
       bend(origin, target, HUMERUS + .019 * g, ULNA + .026 * g, side * px, py, pz);
       const flex = weighted ? lift : pressing ? 1 - .5 * lift : effort;
-      const breadth = 1 + .536 * g + .083 * flex;
+      const breadth = 1 + .536 * g + .083 * flex-.151*rookie;
       segment(leg.arm, origin, joint, HUMERUS, breadth, breadth + .089 * flex);
-      segment(leg.forearm, joint, target, ULNA, 1 + .356 * g + .046 * flex);
+      segment(leg.forearm, joint, target, ULNA, 1 + .356 * g + .046 * flex-.147*rookie);
       glove.visible = boxing; hand.visible = !boxing; weight.visible = weighted;
       hand.position.copy(target); hand.rotation.set(angle, twist, cant, 'YXZ');
       hand.scale.setScalar(1 + .259 * g);
@@ -740,9 +839,11 @@ export function createAthlete(id) {
         weight.scale.setScalar(1 + .15 * g + (duel ? .227 : 0));
       }
     }
+    wardrobe.pose(s, t, dt, g, effort);
     lastPhase = phase; lastAction = action;
   }
   function dispose() {
+    wardrobe.dispose();
     root.removeFromParent();
     for (const g of owned) g.dispose();
     owned.clear(); cloth.dispose(); metal.dispose(); glint.dispose();

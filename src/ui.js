@@ -1,3 +1,4 @@
+const kShell=(window.kachkiPage||window).document;
 import {ic} from './icons.js';
 import {loot} from './loot.js';
 import {medals} from './medals.js';
@@ -51,7 +52,7 @@ export class View{
       let ix=els.indexOf(document.activeElement);
       if(ix<0||(!e.shiftKey&&ix===els.length-1)||(e.shiftKey&&ix===0)){e.preventDefault();els[e.shiftKey?els.length-1:0].focus()}
     });
-    this.home();
+    document.addEventListener('input',e=>{if(e.target.dataset.vol)preference(e.target.dataset.vol,+e.target.value/100)});this.home();
   }
   applyOptions(){
     document.documentElement.classList.toggle('calm',!!pref.reduced);
@@ -70,16 +71,17 @@ export class View{
      <div class="topbar">
        <button class="badgebox" aria-label="Мой прогресс" data-do="profile">${loot('trophy',35)}<span><b>${rank(p)}</b><small>${p.rebirth?'Перерождений '+fmt(p.rebirth):'Сила '+fmt(p.power)}</small></span></button>
        <div class="spacer"></div>
+       <button id="relicPreview" type="button" class="square" title="Подъём молота" aria-label="Смотреть подъём молота"><svg width="25" height="25" viewBox="0 0 24 24" fill="#ffda54" stroke="#fff4b6" stroke-linejoin="round"><path d="M12 2l10 10-4 4L8 6zM12 11 3 20l1 2 2-1 8-8z"/><path d="M4 3v5M1.5 5.5h5M19 18v4M17 20h4" fill="none" stroke="#8ffbff" stroke-width="1.7"/></svg></button>
        ${square('mute',pref.sound||pref.music?'sound':'off','Выключить звук')}
        ${square('settings','gear','Настройки')}
      </div>
      <div class="title-screen">
        <h1 class="word" data-word="КАЧКИ"><span>КАЧКИ</span></h1>
-       <div class="strap"><b>БИТВА ЗА ЗАЛ</b></div>
+       <div class="strap"><b>ПУТЬ ВОСЬМИ РУН</b></div>
        <i class="spark one">${ic('spark')}</i><i class="spark two">${ic('spark')}</i>
      </div>
      <div class="menuStack">
-       ${button('create','Создать зал','gold','add')}
+       ${button('create','Создать зал · 1–3','gold','add')}
        ${button('join','Войти по коду','azure','enter')}
        ${button('solo','Играть одному','slate','play')}
      </div>
@@ -149,6 +151,7 @@ export class View{
     const g=this.g;
     const same=page===this.page,p=this.player(),b=this.pickPlayer();
     const save=g.saveFailed?'Сохранение недоступно. Разреши хранение данных в браузере.':noteSave;
+    if(g.story.page(page,p,b))return;
     switch(page){
       case 'join':{
         const code=validCode(arg)?arg:'';
@@ -185,14 +188,14 @@ export class View{
         const master=g.mode==='host'||g.seen;
         this.show('room',blocked?(g.status==='full'?'Зал уже занят':'Нет связи'):g.seen?'Ваш зал':master?'Позови друга':'Ищем зал',`
           ${busy}
-          ${blocked?`<p>${g.status==='full'?'В зале уже два игрока. Спроси у друга новый код.':'Не удалось соединиться. Проверь интернет, затем попробуй ещё раз.'}</p>`:''}
+          ${blocked?`<p>${g.status==='full'?'В зале уже три игрока. Спроси у друга новый код.':'Не удалось соединиться. Проверь интернет, затем попробуй ещё раз.'}</p>`:''}
           <button id="codeDisplay" data-do="copyCode" aria-label="Скопировать код ${roomText(g.code)}">${roomText(g.code)} ${ic('copy',21)}</button>
           ${blocked||!master?'':`<div class="qr">${qrCode(link)}</div>`}
-          ${!blocked&&master?`<p class="explain">${g.seen?'Вы в одном зале. Тренируйтесь вместе и попробуйте дуэль.':'Пусть друг отсканирует QR-код или откроет ссылку на своём телефоне.'}</p>`:''}
+          ${!blocked&&master?`<p class="explain">${g.seen?'Пригласи ещё одного друга по тому же коду. Вместе вы быстрее набираете силу.':'До трёх игроков. Отправь обоим одну ссылку или покажи QR-код.'}</p>`:''}
           ${!master&&!blocked?'<p class="explain">Оставь окно открытым. Проверь, что друг уже в зале и у вас одинаковый код.</p>':''}
           <div class="actions">
           ${blocked?button('retry','Повторить попытку','gold','rotate'):master&&!g.seen?button('share','Позвать друга','gold','share'):button('close','В зал','gold','play')}
-          ${!blocked&&master&&!g.seen?button('copyLink','Скопировать ссылку','azure','copy'):''}
+          ${!blocked&&master?button('copyLink','Скопировать ссылку','azure','copy'):''}
           </div>
           <div class="under">${blocked||!master?'<button class="textbtn" data-do="leave">В главное меню</button>':!g.seen?'<button class="textbtn" data-do="close">Тренироваться, пока жду '+ic('arrow',18)+'</button>':''}</div>
           ${!g.seen&&master&&!blocked?'<p class="tiny">Зал открыт, пока ты в игре. Делись кодом только с другом.</p>':''}`,'roomSheet');
@@ -205,16 +208,18 @@ export class View{
         const running=g.mode!=='home';
         this.show(page,running?'Меню зала':'Настройки',`
           <div class="options">
-          ${option('sound','Звуки игры','sound')}${option('music','Музыка','music')}${option('reduced','Меньше движения','spark')}
+          ${option('sound','Звуки игры','sound')}${option('music','Музыка','music')}${option('reduced','Без тряски и вспышек','spark')}${option('aura','Аура героев','spark')}
           </div>
+          <div class="volumes">${[['musicVol','Музыка'],['fxVol','Эффекты']].map(([k,l])=>`<label>${l}<input type="range" min="0" max="100" step="1" value="${Math.round(pref[k]*100)}" data-vol="${k}"></label>`).join('')}</div>
           <div class="minor">Качество графики</div>
           <div class="choice">${['lite','low','auto','high'].map((k,i)=>`<button data-do="quality" data-q="${k}" aria-pressed="${pref.quality===k}">${['2D','Ниже','Авто','Выше'][i]}</button>`).join('')}</div>
           <p class="tiny qualityTip">2D экономит заряд. Переключение между 2D и 3D действует при следующем входе в зал.</p>
           <div class="menuLinks">
+          ${running?`<button data-do="heroes">${ic('person',20)} Герои и арены ${ic('right',16)}</button><button data-do="pets">${ic('spark',20)} Питомцы ${ic('right',16)}</button>`:''}
           ${running&&g.online?`<button data-do="room">${ic('users',20)} Код и связь ${ic('right',16)}</button>`:''}
           ${running?`<button data-do="profile">${ic('person',20)} Мой прогресс ${ic('right',16)}</button>`:''}
           <button data-do="help">${ic('info',20)} Как играть ${ic('right',16)}</button>
-          ${document.fullscreenEnabled&&document.documentElement.requestFullscreen?`<button data-do="fullScreen">${ic('fullscreen',20)} ${document.fullscreenElement?'Выйти из полного экрана':'На весь экран'} ${ic('right',16)}</button>`:''}
+          ${kShell.fullscreenEnabled&&kShell.documentElement.requestFullscreen?`<button data-do="fullScreen">${ic('fullscreen',20)} ${kShell.fullscreenElement?'Выйти из полного экрана':'На весь экран'} ${ic('right',16)}</button>`:''}
           <button data-do="about">${ic('bars',20)} Об игре и связи ${ic('right',16)}</button>
           </div>
           <div class="actions">${running?button('leave','В главное меню','slate','home'):button('close','Готово','gold','check')}</div>
@@ -224,7 +229,7 @@ export class View{
       }
       case 'about':
         this.show('about','Об игре',`<div class="about">
-          <p>«Качки» — игра для двоих без регистрации. За монеты в игре покупаются улучшения. Все монеты зарабатываются в зале.</p>
+          <p>«Качки» — игра для 1–3 игроков без регистрации. За монеты в игре покупаются улучшения. Все монеты зарабатываются в зале.</p>
           <p>Сила, покупки, рекорды и задания хранятся на устройстве. После очистки данных браузера прогресс исчезнет.</p>
           <p>В онлайн-режиме игроки обмениваются позицией, параметрами персонажей и результатами дуэлей. Для поиска и резервной связи используются публичные сервисы TBMQ и EMQX, для прямого подключения — WebRTC и STUN Cloudflare.</p>
           <p>При прямом соединении участники могут видеть сетевые адреса друг друга. Передавай приглашение только другу. Если связь недоступна, попробуй другой интернет или одиночную игру.</p>
@@ -233,13 +238,13 @@ export class View{
       case 'help':
         this.show('help','Как играть',`
           <ul class="guide">
-            ${list(':users','Вдвоём в интернете','Создай зал и отправь другу ссылку. Или пусть он нажмёт «Войти по коду». Оба могут играть со своих телефонов.')}
-            ${list('dumbbell','Первый подход','Зажми жёлтую кнопку. Герой сам дойдёт до тренажёра и начнёт качаться. Меняй место джойстиком или касанием.')}
-            ${list('flame','Собирай серию','Качайся без долгих пауз. Откроются груша, штанга и приседания. Когда оба тренируются, сила растёт быстрее.')}
+            ${list(':users','До трёх по сети','Создай зал и отправь другу ссылку. Или пусть он нажмёт «Войти по коду». До трёх телефонов по одному коду. Дуэль идёт между хозяином и первым гостем.')}
+            ${list('dumbbell','Первый подход','Попробуй поднять молот и зажми жёлтую кнопку. После 10 повторов разбей первое яйцо. Герой сам дойдёт до тренажёра и начнёт качаться. Меняй место джойстиком или касанием.')}
+            ${list('flame','Собирай серию','Качайся без долгих пауз. Откроются груша, штанга и приседания. Точно нажми перед пиком усилия для бонуса. Два игрока на тренировке усиливают команду.')}
             ${list('coin','Улучшай снаряжение','Забирай награды за задания и покупай улучшения за монеты.')}
             ${list('swords','Побеждай в дуэли','Один удар за раунд. Жми, когда метка в золотой зоне. Чем ближе к центру, тем больше очков.')}
             ${list('portal','Перерождайся','Набери 450 силы для первого перерождения. Каждое даёт ещё +50% к базовому росту силы. Снаряжение остаётся.')}
-            ${list(':key','С клавиатуры','Движение — WASD или стрелки. Тренировка — пробел или Enter. В игре на одном ПК первые клавиши для синего, вторые для рыжего. Esc — меню.')}
+            ${list(':key','С клавиатуры','Движение — WASD или стрелки. Тренировка — пробел или Enter. В игре на одном ПК первые клавиши для синего, вторые для рыжего. J — прыжок, E — способность, R — вернуть камеру, Esc — меню.')}
           </ul>${button('close','Понятно','gold','check')}`,'guideSheet');break;
       case 'profile':{
         this.show('profile','Мой прогресс',`${b}
@@ -273,16 +278,6 @@ export class View{
           <div class="actions">${n?button('buy',p.coins>=n.price?'Купить · '+n.price+' '+loot('coin',25):'Не хватает '+(n.price-p.coins)+' '+loot('coin',23),'gold','',p.coins>=n.price?'':'disabled'):button('close','Максимальный уровень','lime','check')}</div>
           <button class="textbtn" data-do="medals">Награды за задания ${ic('arrow',17)}</button>`,'shopSheet');break
       }
-      case 'portal':{
-        const need=goal(p),can=p.power>=need;
-        this.show('portal','Перерождение',`${b}
-          <div class="portalArt">${loot('portal',92)}<span>Бонус за перерождения</span><b>${mult(boost(p))} ${ic('arrow',23)} <em>${mult(boost(p)+.5)}</em></b></div>
-          <div class="goal">${loot('bolt',23)} ${fmt(p.power)} / ${fmt(need)} силы</div>
-          ${prog(p.power,need)}
-          <p>Сила сбросится до нуля. Монеты, снаряжение, задания и победы останутся.</p>
-          <div class="actions">${can?button('ascend','Переродиться','purple'):button('toBest','Набрать ещё '+fmt(need-p.power)+' силы','gold','train')}</div>
-          ${can?'<button class="textbtn" data-do="close">Остаться в зале</button>':''}`,'portalSheet');break
-      }
       case 'stations':{
         this.show('stations','Куда пойдём?',`${b}
         <div class="routes">${zones.map(z=>{
@@ -295,7 +290,7 @@ export class View{
         this.show('challenge','Силовая дуэль',`
           <div class="duelIntro">${loot('swords',74)}<b>8 раундов</b></div>
           <div class="demoBar"><i></i><b></b></div>
-          <p>Нажми, когда метка в золотой зоне. Одна попытка в раунде. Сила добавляет до двух очков за точное попадание.</p>
+          <p>Нажми, когда метка в золотой зоне. Одна попытка в раунде. Сила, костюм и питомцы не меняют счёт.</p>
           <p>${kind}</p>
           <div class="prize">${loot('trophy',28)} Награда за победу <b>+40 ${loot('coin',23)}</b></div>
           <div class="actions">${button('invite',g.online?'Вызвать друга':'Начать дуэль','hot','play')}</div>`,'challengeSheet');
@@ -309,8 +304,8 @@ export class View{
 
   status(){
     const g=this.g;
-    const label=netText[g.status]||'Подключение…';
-    text('roomState',g.mode==='join'&&g.status==='waiting'?(g.detail||'Ищем зал'):label);text('netText',g.status==='connected'?names[1-g.me]:g.status==='waiting'?roomText(g.code):label);
+    const label=g.status==='connected'?'В зале '+g.activeIds.length+' / 3':netText[g.status]||'Подключение…';
+    text('roomState',g.mode==='join'&&g.status==='waiting'?(g.detail||'Ищем зал'):label);text('netText',g.status==='connected'?label:g.status==='waiting'?roomText(g.code):label);
     for(const id of ['statePill','friend']){const el=by(id);if(el)el.dataset.net=g.status}
   }
   medalGive(id){
@@ -328,7 +323,7 @@ export class View{
     const g=this.g;if(!g.online)return;
     const str=action==='copyCode'?g.code:g.link;
     if(action==='share'&&navigator.share){
-      try{await navigator.share({title:'Качки — Битва за зал',text:'Заходи ко мне в зал! Код '+roomText(g.code),url:str});return}
+      try{await navigator.share({title:'Качки — Путь восьми рун',text:'Заходи ко мне в зал! Код '+roomText(g.code),url:str});return}
       catch(e){if(e.name==='AbortError')return}
     }
     try{await navigator.clipboard.writeText(str);this.toast(action==='copyCode'?'Код скопирован':'Ссылка скопирована')}
@@ -350,6 +345,7 @@ export class View{
     if(!this.page||this.page==='duelResult')this.parentView='';
     if(!this.page)this.pid=g.mode==='home'?0:g.me;
     if(el?.dataset.player!=null&&g.both)this.pid=Number(el.dataset.player);
+    if(g.story.act(k,this.player(),val))return;
     switch(k){
       case 'create':g.start('host');break;
       case 'retry':g.start(g.mode,g.code);break;
@@ -372,7 +368,7 @@ export class View{
         break;
       }
       case 'fullScreen':
-        Promise.resolve(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
+        Promise.resolve(kShell.fullscreenElement?kShell.exitFullscreen():kShell.documentElement.requestFullscreen())
           .then(()=>{if(this.page)this.open(this.page)}).catch(()=>this.toast('Полный экран недоступен'));break;
       case 'share':case 'copyCode':case 'copyLink':this.share(k);break;
       case 'switchP':this.pid=val;this.open(this.page);break;

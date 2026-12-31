@@ -60,15 +60,15 @@ export class Hud{
     </div>
     <div class="coachWrap"><button id="coach" data-do="go" data-n="0"></button></div>
     <div id="streak" hidden>${loot('flame',32)}<b id="combo">×1</b><i><span id="timebar"></span></i></div>
-    <div id="together" hidden>${ic('users',17)} Бонус вдвоём</div>
+    <div id="together" hidden>${ic('users',17)} Бонус команды</div>
     ${both?'<div id="twoKeys"><b>WASD · Пробел</b><b>Стрелки · Enter</b></div>':''}`;
     by('tags').innerHTML=zones.map(z=>`<button data-do="go" data-n="${z.id}" aria-label="${z.name}" class="zone" style="--zc:${z.color}" id="zone${z.id}" hidden><span>${z.short}</span><i></i></button>`).join('')+
-      [0,1].map(i=>`<div class="nameTag team${i}" id="label${i}" hidden></div>`).join('')+
+      [0,1,2].map(i=>`<div class="nameTag team${i}" id="label${i}" hidden></div>`).join('')+
       '<button class="rivalDir" id="direction" data-do="challenge" hidden></button>';
-    this.zoneEls=zones.map(z=>by('zone'+z.id));this.pTags=[by('label0'),by('label1')];
+    this.zoneEls=zones.map(z=>by('zone'+z.id));this.pTags=[by('label0'),by('label1'),by('label2')];
     this.pointer=by('direction');
     this.pad=by('stick');this.knob=by('knob');
-    this.events();this.refresh(true);g.ui.status();
+    this.events();g.story.mount();this.refresh(true);g.ui.status();
   }
   events(){
     const g=this.g;
@@ -94,7 +94,7 @@ export class Hud{
     for(const i of g.both?[0,1]:[g.me]){
       const b=by('lift'+i);
       b.onpointerdown=e=>{
-        if(e.button!==0||g.ui.page||g.fight)return;
+        if(e.button!==0||g.ui.page||g.fight||g.story.busy)return;
         take(b,e);g.hold[i]=e.pointerId;g.press(i);
       };
       b.onpointercancel=b.onlostpointercapture=b.onpointerup=e=>{if(g.hold[i]===e.pointerId)g.hold[i]=null};
@@ -102,7 +102,7 @@ export class Hud{
     }
   }
   refresh(force=false){
-    const g=this.g,p=g.players[g.me],o=g.players[1-g.me],m=g.me;
+    const g=this.g,p=g.players[g.me],o=g.other,m=g.me;
     for(const q of g.both?[p,o]:[p]){
       text('power'+q.id,fmt(q.power));text('coins'+q.id,fmt(q.coins));text('rank'+q.id,g.both?names[q.id]:rank(q));
       const progress=Math.min(100,q.power/goal(q)*100).toFixed(1)+'%';
@@ -119,7 +119,7 @@ export class Hud{
       text('key'+q.id,zone?.id===4?'Открыть':g.pressed(q.id)||q.streak>0?plus:touch()?'Зажми':q.id&&g.both?'Enter':'Пробел');
     }
     if(!g.both){
-      text('peerPower',g.seen?' · '+fmt(o.power):'');
+      text('peerPower',!g.online&&g.seen?' · '+fmt(o.power):'');
       if(!g.online)text('netText','Бот');
       if(g.online&&by('friend').title!=='Пригласить друга и посмотреть код зала')by('friend').title='Пригласить друга и посмотреть код зала';
     }
@@ -134,10 +134,10 @@ export class Hud{
       for(const z of zones){
         const el=this.zoneEls[z.id],need=z.id===4?goal(p):z.cost;
         const lock=p.power<need;
-        const key=z.id+'-'+lock+'-'+need;
+        const key=z.id+'-'+lock+'-'+need+'-'+p.tier;
         if(el.dataset.lock!==key){
           el.dataset.lock=key;
-          el.querySelector('span').innerHTML=(lock?ic('lock',13):'')+z.short+(lock?' · '+fmt(need):'');
+          el.querySelector('span').innerHTML=(lock?ic('lock',13):'')+z.short+(lock?' · '+fmt(need):z.id===4?'':' +'+gain(p,z));
           el.classList.toggle('closed',lock);
         }
       }
@@ -181,22 +181,22 @@ export class Hud{
     if(p.streak>=2){
       text('combo','×'+p.streak);by('timebar').style.transform='scaleX('+clamp(1-(g.time-p.lastRep)/1.6,0,1)+')';
     }
-    by('together').hidden=!g.together;
+    by('together').hidden=!g.together;g.story.refresh();
   }
   labels(){
     const g=this.g,w=innerWidth,h=innerHeight,proj=g.world.project;
-    if(!proj||g.fight)return;
+    if(!proj||g.fight)return;g.story.labels();
     const me=g.players[g.me],small=w<760,wide=w/h>1.15;
-    const hot=nearZone(me),pal=g.players[1-g.me],off=proj(pal.x,1.35,pal.z);
+    const hot=nearZone(me),pal=g.other,off=proj(pal.x,1.35,pal.z);
     const capY=h-(wide?110:180);
     let far=false;
     for(const p of g.players){
       const el=this.pTags[p.id];
       const v=proj(p.x,2.38+(p.growth||0)*.55,p.z);
       const outside=!v.show||v.x<20||v.x>w-20;
-      const hide=outside||!g.seen&&p.id!==g.me||g.working&&p.id===g.me&&!g.both||p.action==='rebirth'||v.y<86;
-      if(p.id!==g.me&&outside&&g.seen)far=true;
-      const name=g.both?names[p.id]:p.id===g.me?'Ты':g.online?'Друг':'Бот';
+      const hide=outside||!g.visible(p)||g.working&&p.id===g.me&&!g.both||p.action==='rebirth'||v.y<86;
+      if(p.id===pal.id&&outside&&g.seen)far=true;
+      const name=g.both?names[p.id]:p.id===g.me?'Ты':g.online?names[p.id]:'Бот';
       if(el.textContent!==name)el.textContent=name;
       pos(el,clamp(v.x,33,w-33),v.y,hide);
     }
@@ -205,11 +205,12 @@ export class Hud{
       const key=(left?'<':'>')+(g.online?'friend':'bot');
       if(key!==this.pointer.key){
         this.pointer.innerHTML=(left?'<b>‹</b> ':'')+(g.online?'Друг':'Бот')+(left?'':' <b>›</b>');
-        this.pointer.style.setProperty('--ac',altColor[1-g.me]);this.pointer.key=key;
+        this.pointer.style.setProperty('--ac',altColor[g.partner]);this.pointer.key=key;
       }
       pos(this.pointer,left?36:w-36,clamp(off.y,Math.min(172,h*.45),Math.max(capY-68,156)),false);
     }else this.pointer.hidden=true;
     const candidates=[];
+    if(!by('nest').hidden){const r=by('nest').getBoundingClientRect();candidates.push({x:r.x+r.width/2,y:r.y+r.height/2})}
     for(const z of zones){
       const el=this.zoneEls[z.id];
       const v=proj(z.x,.24,z.z-.85);
@@ -218,7 +219,7 @@ export class Hud{
         (small&&z.id===4&&me.power<goal(me));
       if(!hide){
         for(const q of g.players){
-          if(!g.seen&&q.id!==g.me)continue;
+          if(!g.visible(q))continue;
           const pt=proj(q.x,1.14,q.z),feet=proj(q.x,.02,q.z);
           if(Math.abs(pt.x-v.x)<Math.max(83,Math.abs(feet.y-pt.y)*.86+47)&&Math.abs(v.y-pt.y)<Math.abs(feet.y-pt.y)*1.48+22){hide=true;break}
         }

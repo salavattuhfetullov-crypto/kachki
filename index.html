@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-title" content="Качки">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Тренируйся в 3D-зале, становись сильнее и вызови друга на дуэль. Для двух телефонов через интернет.">
-  <meta property="og:title" content="Качки · Битва за зал">
-  <meta property="og:description" content="Два игрока, четыре тренажёра и одна дуэль. Заходи в зал!">
+  <meta name="description" content="Тренируйся в 3D-зале, становись сильнее и вызови друга на дуэль. Для одного, двух или трёх игроков через интернет.">
+  <meta property="og:title" content="Качки · Путь восьми рун">
+  <meta property="og:description" content="Три игрока в одном зале. Тренируйтесь вместе, собирайте питомцев и открывайте восемь рун!">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://salavattuhfetullov-crypto.github.io/kachki/art/arena.webp">
-  <title>Качки — Битва за зал</title>
+  <title>Качки — Путь восьми рун</title>
   <link rel="icon" href="./art/i64.png">
   <link rel="apple-touch-icon" href="./art/i180.png">
   <link rel="manifest" href="./game.webmanifest">
@@ -38,19 +38,19 @@
       setTimeout(function(){copy[script?'src':'href']=url;document.head.appendChild(copy)},740);
     }
   </script>
-  <link rel="stylesheet" href="./game.css?v=080012cbfeb4" onerror="restoreFile(this)">
+  <link rel="stylesheet" href="./game.css?v=11f8c16cf093" onerror="restoreFile(this)">
 </head>
 <body>
   <main id="stage">
     <section id="home" aria-label="Главное меню">
       <picture id="cover">
-        <source media="(max-aspect-ratio: 1/1)" srcset="./art/rivals.webp">
-        <img src="./art/arena.webp" fetchpriority="high" alt="">
+        <source media="(max-aspect-ratio: 1/1)" srcset="./art/rivals.webp?v=11f8c16cf093">
+        <img src="./art/arena.webp?v=11f8c16cf093" fetchpriority="high" alt="">
       </picture>
       <div id="homeUI">
         <div class="title-screen">
           <h1 class="word" data-word="КАЧКИ"><span>КАЧКИ</span></h1>
-          <div class="strap"><b>БИТВА ЗА ЗАЛ</b></div>
+          <div class="strap"><b>ПУТЬ ВОСЬМИ РУН</b></div>
         </div>
         <div class="load"><i></i><b>Загружаем зал</b></div>
       </div>
@@ -70,15 +70,61 @@
   </main>
   <aside id="netRetry" role="alert" hidden>
     <div>Связь прервалась при загрузке игры.<br>Проверь интернет и попробуй снова.</div>
-    <button onclick="location.reload()">Загрузить ещё раз</button>
+    <button onclick="(window.kachkiPage||window).location.reload()">Загрузить ещё раз</button>
   </aside>
-  <script src="./game.js?v=080012cbfeb4" defer onerror="restoreFile(this)"></script>
-  <script>
-    if('serviceWorker' in navigator&&window.isSecureContext){
-      window.addEventListener('load',function(){
-        navigator.serviceWorker.register('./worker.js',{scope:'./',updateViaCache:'none'}).catch(function(){});
-      },{once:true});
-    }
+<script>
+    (function(){
+      const inside=window!==window.top && location.href==='about:srcdoc' && window.frameElement?.id==='kachki-landscape';
+      const touch=navigator.maxTouchPoints>0 || matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+      const phone=touch && Math.min(screen.width,screen.height,innerWidth,innerHeight)<=1100;
+      if(window===window.top && phone && /^https?:/.test(location.protocol)){
+        // One persistent landscape viewport. Rotating its surface keeps the game's
+        // CSS, canvas coordinates and native touch hit testing in the same space.
+        const markup='<!doctype html>'+document.documentElement.outerHTML;
+        const box=document.createElement('div'),frame=document.createElement('iframe');
+        box.style.cssText='position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overflow:hidden;background:#061332';
+        frame.id='kachki-landscape';
+        frame.title='Качки — Путь восьми рун';
+        frame.allow='fullscreen; web-share; clipboard-write';
+        frame.allowFullscreen=true;
+        frame.style.cssText='position:absolute;left:0;top:0;display:block;border:0;transform-origin:0 0;max-width:none;background:#061332';
+        document.body.replaceChildren(box);
+        function fit(){
+          const w=box.clientWidth,h=box.clientHeight;
+          if(!w||!h)return;
+          const long=Math.max(w,h),short=Math.min(w,h);
+          const scale=Math.min(1,short/340,long/615);
+          frame.style.width=Math.ceil(long/scale)+'px';
+          frame.style.height=Math.ceil(short/scale)+'px';
+          frame.style.transform=(w<h?'translateX('+w+'px) rotate(90deg) ':'')+'scale('+scale+')';
+        }
+        fit();
+        frame.srcdoc=markup;
+        box.appendChild(frame);
+        if(window.ResizeObserver)new ResizeObserver(fit).observe(box);
+        window.addEventListener('resize',fit);
+        window.addEventListener('pageshow',fit);
+        window.visualViewport?.addEventListener('resize',fit);
+        document.addEventListener('fullscreenchange',()=>{
+          if(document.fullscreenElement)try{screen.orientation?.lock?.('landscape')?.catch(()=>{});}catch{}
+          fit();
+        });
+      }else{
+        if(inside){
+          window.kachkiPage=window.parent;
+          for(const k of ['--top','--base','--left','--right'])document.documentElement.style.setProperty(k,'0px');
+        }
+        const js=document.createElement('script');
+        js.src='./game.js?v=11f8c16cf093';
+        js.onerror=()=>restoreFile(js);
+        document.body.appendChild(js);
+      }
+      if(window===window.top && 'serviceWorker' in navigator&&window.isSecureContext){
+        window.addEventListener('load',function(){
+          navigator.serviceWorker.register('./worker.js',{scope:'./',updateViaCache:'none'}).catch(function(){});
+        },{once:true});
+      }
+    })();
   </script>
 </body>
 </html>

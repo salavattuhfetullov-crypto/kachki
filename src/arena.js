@@ -1,7 +1,9 @@
 import * as T from '../vendor/three.module.min.js';
 import {createAthlete} from './athlete.js';
 import {createGym,createBag} from './gym.js';
-import {grow,clamp,altColor} from './rules.js';
+import {createRelic} from './relic.js';
+import {createCompanions} from './companions.js';
+import {zones,bestZone,goal,grow,clamp,altColor} from './rules.js';
 
 function spotMap(){
   const c=document.createElement('canvas');c.width=c.height=128;
@@ -19,7 +21,11 @@ export function arena(canvas,opt,notice){
   scene.add(hemi,main,rim,red);
   const gym=createGym();scene.add(gym.root);
   const map=spotMap();
-  const guys=[0,1].map(id=>{
+  const relic=createRelic();scene.add(relic.root);
+  const sky=['#2654ca','#0769bb','#100e50','#36176a','#9e203d','#057caa','#26124f','#090f2c','#702573'];
+  let lastSky=-1;
+  const guys=[0,1,2].map(id=>{
+    const pets=createCompanions();scene.add(pets.root);
     const model=createAthlete(id);scene.add(model.root);
     const bag=createBag();
     const cable=new T.Mesh(new T.CylinderGeometry(.019,.019,4.35,6),new T.MeshStandardMaterial({color:0xb8c9dd,metalness:.4,roughness:.48}));
@@ -29,7 +35,9 @@ export function arena(canvas,opt,notice){
     shadow.rotation.x=-Math.PI*.5;scene.add(shadow);
     const ring=new T.Mesh(new T.RingGeometry(.69,.733,36),new T.MeshBasicMaterial({color:new T.Color(altColor[id]),transparent:true,opacity:.92,depthWrite:false}));
     ring.rotation.x=-Math.PI*.5;scene.add(ring);
-    return {model,shadow,ring,bag,hanger};
+    const echo=new T.Mesh(new T.RingGeometry(.87,1,44),new T.MeshBasicMaterial({color:0xffe185,transparent:true,opacity:.8,depthWrite:false,side:T.DoubleSide}));
+    echo.rotation.x=-Math.PI*.5;scene.add(echo);
+    return {model,shadow,ring,bag,hanger,pets,echo};
   });
   const pathMat=new T.MeshBasicMaterial({color:0xfff492,transparent:true,opacity:.94,depthWrite:false});
   const path=new T.InstancedMesh(new T.CircleGeometry(.066,9),pathMat,18);
@@ -61,7 +69,21 @@ export function arena(canvas,opt,notice){
   function render(g,t,dt,realDt){
     fit();if(lost)return;
     const duo=g.both||g.fight;
-    const active=g.players[g.me],mate=g.players[1-g.me];
+    const active=g.mine,mate=g.other,story=g.story,movie=story.movie;
+    const stage=movie&&movie.i>=7?0:active.stage||0;
+    if(lastSky!==stage){gym.setStage(stage);renderer.setClearColor(sky[stage],1);lastSky=stage}
+    const untried=!active.intro&&!active.target&&!g.both&&!g.online;
+    const intro=!duo&&(untried||active.pull>0);
+    const y=movie?.t||0,fin=movie?.i===8;
+    const dark=fin&&!movie.contact?clamp(y/1.94,0,1):0;
+    hemi.intensity=1.98-dark*1.52;
+    main.intensity=2.24-dark*1.58;
+    red.intensity=1.28-dark*1.02;
+    rim.intensity=2.34+dark*.74;
+    relic.root.visible=!g.fight&&(!movie||movie.i>=7);
+    if(relic.root.visible){
+      relic.update({runes:movie?Math.min(8,movie.i===8&&!movie.contact?7:movie.i):active.rebirth,lift:movie?movie.lift||0:0,rise:movie?movie.rise||0:0,impact:fin&&!opt.reduced?movie.impact||0:0,try:active.pull||0},opt.reduced?0:t,dt);
+    }
     const aspect=w/h,portrait=aspect<.9;
     let cx=active.x,cz=active.z,delX=0,delZ=0;
     if(duo){
@@ -100,18 +122,53 @@ export function arena(canvas,opt,notice){
     const breathe=opt.reduced?0:Math.sin(t*.86)*.025;
     target.set(cx-inset*.44,duel?1.13:1.07+breathe,cz-(duel?0:portrait?.18:.44));
     if(active.action==='rebirth'&&!opt.reduced){target.y+=.36*Math.sin(active.phase*Math.PI);dest.x+=.55*Math.sin(active.phase*Math.PI)}
+    if(!duo){
+      const theta=story.angle+(tight&&!opt.reduced&&Math.abs(story.angle)<.15?(boxing?.31:-.39):0);
+      if(tight&&story.peek>t&&!opt.reduced){far*=.7;lift*=.758}
+      const height=clamp(lift+story.elevation,1.56,8.35);
+      dest.set(cx-inset+Math.sin(theta)*far,height,cz+Math.cos(theta)*far);
+      if(!tight&&!g.working){target.y=1.31;target.z=cz-.34}
+    }
+    if(intro||movie){
+      const r=portrait?1.12:1;
+      const sweep=opt.reduced?0:movie?(fin||movie.i===7?clamp((y-1.4)/3,0,1):clamp(y/2.1,0,1)):0;
+      const a=.43*(1-sweep),d=(portrait?6.75:5.48)+(fin?1.6*sweep:.3*sweep);
+      dest.set(-.25+Math.sin(a)*d,(2.51+(portrait?.21:0))*(1-sweep)+(fin?.83:1.75)*sweep,Math.cos(a)*d+.3);
+      target.set(-.27+.27*sweep,1.23+(fin?.47:.09)*sweep,.23+.21*sweep);
+    }
     if(init||opt.reduced){eye.copy(dest);aim.copy(target);init=false}
     const q=1-Math.exp(-dt*7.85);
     eye.lerp(dest,q);aim.lerp(target,q);
     camera.position.copy(eye);camera.lookAt(aim);camera.updateMatrixWorld();
-    gym.update(opt.reduced?0:t,dt);
+    gym.update(opt.reduced?0:t,dt,camera,g.players,dark,fin?clamp((y-5)/2.8,0,1):0);
+    for(let i=g.players.length;i<guys.length;i++){
+      const v=guys[i];for(const k of [v.model.root,v.shadow,v.ring,v.hanger,v.pets.root,v.echo])k.visible=false
+    }
     for(const p of g.players){
-      const {model,shadow,ring,hanger,bag}=guys[p.id],show=p.id===g.me||g.seen||duo;
+      const {model,shadow,ring,hanger,bag,pets,echo}=guys[p.id];
+      const show=movie?p===movie.p:intro?p===active:duel?p.id<2:g.visible(p);
+      pets.root.visible=show&&!duel&&!!p.orbit?.length;
+      echo.visible=false;
       model.root.visible=shadow.visible=ring.visible=show;
       if(!show){hanger.visible=false;continue}
       p.growth=grow(p);p.reduced=!!opt.reduced;p.outerLift=duel;
-      model.root.position.set(p.x,0,p.z);model.root.rotation.y=p.yaw;
-      model.update(p,t,dt);
+      const hop=1.13*Math.sin(Math.PI*(p.jump||0));
+      model.root.position.set(p.x,hop,p.z);model.root.rotation.y=p.yaw;
+      const flash=p.pulse==null?2:t-p.pulse;
+      if(movie&&movie.p===p){
+        const costume=movie.i===8?(movie.contact||y>=5?8:7):y<1?movie.i-1:movie.i;
+        const actor={...p,skin:costume,step:10,form:movie.i,strike:fin&&movie.fire?clamp((y-8)/1.53,0,1):0,pull:0};
+        if(movie.i>=7)relic.pose(model,actor,movie.lift||0,t,dt);
+        else model.update(actor,t,dt);
+      }else model.update(p,t,dt);
+      if(pets.root.visible){
+        pets.root.position.set(p.x,hop*.44,p.z);
+        pets.update({pets:p.orbit,yaw:p.yaw,hit:clamp(1-(t-p.lastRep)*2.1,0,1),ascend:p.ascend||0,combo:p.streak},opt.reduced?0:t,dt)
+      }
+      if(!opt.reduced&&!duel&&flash>=0&&flash<.74){
+        echo.visible=true;echo.position.set(p.x,.079,p.z);echo.scale.setScalar(.3+flash*4);
+        echo.material.opacity=.88-flash*1.18
+      }
       const bagOn=p.action==='punch'&&!duel;
       if(bagOn){
         const hit=model.punchPoint(vec);
@@ -120,18 +177,21 @@ export function arena(canvas,opt,notice){
         hanger.position.set(hanger.position.x+(x-hanger.position.x)*k,2.86,hanger.position.z+(z-hanger.position.z)*k);
         hanger.rotation.y=p.yaw;
         const f=clamp((p.phase-.443)/.557,0,1);
-        bag.rotation.x=opt.reduced?0:-.19*Math.sin(Math.PI*f)*(1.09-.76*f);
+        bag.rotation.x=opt.reduced?0:-(.18+.21*p.growth)*Math.sin(Math.PI*f)*(1.09-.76*f);
         bag.rotation.y=Math.PI;
       }
       hanger.visible=bagOn;
       const scale=1+p.growth*.27;
-      shadow.position.set(p.x,.056,p.z+.05);shadow.scale.setScalar(scale);
-      ring.position.set(p.x,.061,p.z);ring.scale.setScalar(scale);
+      const pos=model.root.position;
+      shadow.position.set(pos.x,.056,pos.z+.05);shadow.scale.setScalar(scale);
+      ring.position.set(pos.x,.061,pos.z);ring.scale.setScalar(scale);
+      if(movie)ring.visible=pets.root.visible=false;
       ring.material.opacity=p.id===g.me||duo?.88:.5;
     }
-    path.visible=!!(active.target&&!duo);
+    const where=active.target||(active.intro&&!g.working&&!movie&&!g.both&&active.action==='idle'&&active.rebirth<8?zones[active.power>=goal(active)?4:bestZone(active)]:null);
+    path.visible=!!(where&&!duo&&!movie&&!intro);
     if(path.visible){
-      let dx=active.target.x-active.x,dz=active.target.z-active.z,len=Math.hypot(dx,dz),n=0;
+      let dx=where.x-active.x,dz=where.z-active.z,len=Math.hypot(dx,dz),n=0;
       for(let d=.97+(opt.reduced?0:(t*.95)%.45);d<len&&n<18;d+=.45){
         mat.makeRotationX(-Math.PI/2);mat.setPosition(active.x+d*dx/len,.078,active.z+d*dz/len);path.setMatrixAt(n++,mat);
       }
@@ -147,8 +207,8 @@ export function arena(canvas,opt,notice){
     }
   }
   function dispose(){
-    for(const g of guys){g.model.dispose();g.shadow.geometry.dispose();g.shadow.material.dispose();g.ring.geometry.dispose();g.ring.material.dispose();g.hanger.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
-    gym.dispose();path.geometry.dispose();pathMat.dispose();map.dispose();renderer.dispose();
+    for(const g of guys){g.model.dispose();g.pets.dispose();g.echo.geometry.dispose();g.echo.material.dispose();g.shadow.geometry.dispose();g.shadow.material.dispose();g.ring.geometry.dispose();g.ring.material.dispose();g.hanger.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
+    relic.dispose();gym.dispose();path.geometry.dispose();pathMat.dispose();map.dispose();renderer.dispose();
   }
   return {render,project,locate,dispose,needsFallback:()=>!!lost&&performance.now()-lost>2000,reset:()=>init=true,mode:'3D',stats:()=>({draws:renderer.info.render.calls,tris:renderer.info.render.triangles})};
 }

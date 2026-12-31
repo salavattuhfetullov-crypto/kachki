@@ -3,7 +3,7 @@ import {readFileSync as read, writeFileSync as write,copyFileSync as copy} from 
 import {createHash} from 'node:crypto';
 const shared={target:['chrome96','safari15','firefox103'],charset:'utf8',minify:true,legalComments:'none'};
 await build({...shared, entryPoints:['src/main.js'],bundle:true,format:'iife',platform:'browser',outfile:'game.js'});
-const styles=['core','modal','hud','duel'].map(n=>read('src/'+n+'.css','utf8')).join('\n');
+const styles=['core','modal','hud','duel','trials','titans','pets','journey'].map(n=>read('src/'+n+'.css','utf8')).join('\n');
 const css=(await transform(styles,{...shared,loader:'css'})).code;
 write('game.css',css);
 const html=read('src/index.html','utf8');

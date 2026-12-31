@@ -8,9 +8,10 @@ const js='game.js?v='+version;
 const css='game.css?v='+version;
 const keep=new Set([
   'index.html',js,css,'game.webmanifest',
-  ...['arena','rivals','hall','blue','red'].map(k=>'art/'+k+'.webp'),
+  ...['arena','rivals'].map(k=>'art/'+k+'.webp?v='+version),
+  ...['hall','blue','red'].map(k=>'art/'+k+'.webp'),
   ...[64,180,192,512].map(k=>'art/i'+k+'.png'),
-  'audio/fx.mp3','audio/battle.mp3',
+  'audio/fx.mp3','audio/battle.mp3','audio/saga.mp3','audio/impact.mp3',
   ...['russo','manrope'].flatMap(n=>['latin','cyrillic'].map(l=>'fonts/'+n+'-'+l+'.woff2'))
 ].map(absolute));
 const front=absolute('index.html');
@@ -22,7 +23,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   await cache.put(front,base);
   await cache.addAll([absolute(js),absolute(css)]);
   // Reuse the initial artwork from the HTTP cache. Do not fetch the optional 2D rig or music here.
-  await Promise.allSettled([...keep].filter(u=>u.includes('/fonts/')||/\/(arena|rivals)\.webp$/.test(u)).map(u=>cache.add(new Request(u,{cache:'force-cache'}))));
+  await Promise.allSettled([...keep].filter(u=>u.includes('/fonts/')||/\/(arena|rivals)\.webp\?/.test(u)).map(u=>cache.add(new Request(u,{cache:'force-cache'}))));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
