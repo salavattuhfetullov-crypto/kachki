@@ -1,5 +1,12 @@
 node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+*.log
+*.db
+*.db-*
+*.sqlite*
+server/data/
 .DS_Store
 Thumbs.db
-*.log
-.env*

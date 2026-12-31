@@ -1,0 +1,6 @@
+data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.log

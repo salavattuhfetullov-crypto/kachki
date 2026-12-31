@@ -1,3 +1,5 @@
+import {trainGain,threshold,levelFor,workoutNames,tempo} from './balance.js';
+import {initGear} from './forge.js';
 // The same progression and scoring rules run for local, online and training rounds.
 export const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export const num=(n,max=1e12)=>Number.isFinite(n)?clamp(Math.floor(n),0,max):0;
@@ -19,7 +21,27 @@ export const tiers=[
   {name:'Титан',price:500,rate:3}
 ];
 export const nextTier=p=>tiers[p.tier+1];
-export const goal=p=>Math.round((450+300*p.rebirth+55*p.rebirth*p.rebirth)/5)*5;
+
+export const lengths=[320,380,420,460,505,555,620,700];
+export const worlds=['Мегаполис','Военный порт','Ваканда','Город технологий','Гамма-пустошь','Зеркальный город','Асгард','Иггдрасиль','Иггдрасиль'];
+export const chapter=p=>clamp(num(p?.stage),0,7);
+export const progression=p=>clamp(num(p?.rebirth),0,7);
+export const goal=p=>threshold(progression(p),10);
+const originals=zones.map(o=>({...o}));
+const xp=[-11,-6,6,11,0],zp=[10,10,10,10,14];
+export const unlock=(w,i)=>threshold(Math.min(7,w),[0,2,5,8,10][i]);
+export function alignZones(w,retro=false){
+  w=clamp(w,0,7);
+  for(const z of zones){
+    const j=z.id,o=originals[j];Object.assign(z,o);
+    z.cost=unlock(w,j);
+    if(!retro){
+      z.x=xp[j];z.z=zp[j];
+      if(j<4){z.short=z.name=workoutNames[w][j];z.duration=tempo(w,j);z.verb=w?['Усилие','Тяга','Нажим','Удержи'][j]:o.verb}
+    }
+  }
+}
+
 export const boost=p=>1+p.rebirth*.5;
 export const mult=n=>String(Math.round(n*100)/100).replace('.',',')+'×';
 export const ranks=['Новичок','Атлет','Силач','Качок','Чемпион','Гигант','Легенда','Титан'];
@@ -28,7 +50,7 @@ export function rank(p){
   return ranks[Math.max(p.rebirth>=7?7:p.rebirth>=4?6:p.rebirth>=2?5:p.rebirth>0?4:0,n>=3000?7:n>=1600?6:n>=900?5:n>=450?4:n>=200?3:n>=90?2:n>=25?1:0)];
 }
 export function grow(p){return clamp(.04*p.rebirth+Math.sqrt(p.power/goal(p))*.88,0,1)}
-export const bestZone=p=>p.power>=200?3:p.power>=90?2:p.power>=25?1:0;
+export const bestZone=p=>p.power>=zones[3].cost?3:p.power>=zones[2].cost?2:p.power>=zones[1].cost?1:0;
 export function nearZone(p){
   let zone=zones.find(q=>Math.hypot(q.x-p.x,q.z-p.z)<1.86);
   return zone?.id??-1;
@@ -42,7 +64,23 @@ export function clean(obj){
   const top=Math.min(8,p.rebirth);
   p.skin=num(x.skin??top,top);p.stage=num(x.stage??top,top);
   p.intro=!!(x.intro||p.reps||p.power||p.rebirth);
-  p.legacy=!!(x.legacy??(x.journey!==2&&p.rebirth>0));p.journey=2;
+  p.legacy=false;p.journey=3;
+  const list=(k,n,limit)=>Array.from({length:n},(_,i)=>num(x[k]?.[i],limit));
+  p.trophies=num(x.trophies);p.metal=num(x.metal);p.palette=num(x.palette,5);
+  p.bosses=list('bosses',8,3);p.quests=list('quests',8,3);p.found=list('found',8,1);
+  p.weapon=num(x.weapon,15);p.weaponMastery=list('weaponMastery',16,3);p.weaponTier=p.weaponMastery[p.weapon];
+  p.route=x.route&&typeof x.route==='object'?x.route:{};
+  p.safe=Array.from({length:8},(_,i)=>{const v=x.safe?.[i];return v&&Number.isFinite(v.x)&&Number.isFinite(v.z)?{x:clamp(v.x,-23,23),z:clamp(v.z,-lengths[i]-42,22)}:null});
+  p.trails=Array.from({length:8},(_,i)=>Array.isArray(x.trails?.[i])?x.trails[i].slice(0,110):[]);
+  for(const k of ['visits','claims','missions'])p[k]=Array.isArray(x[k])?[...new Set(x[k].filter(q=>typeof q==='string'&&q.length<=70))].slice(0,420):[];
+  p.earnedTime=num(x.earnedTime);p.perks=num(x.perks,255);
+  if(x.journey!==3){
+    for(let i=0;i<top;i++)p.bosses[i]=3;
+    if(top<8&&x.cleared===top+1){
+      p.bosses[top]=3;p.power=Math.max(p.power,goal(p));p.best=Math.max(p.best,p.power)
+    }
+  }
+  initGear(p);
   p.cleared=x.cleared===p.rebirth+1&&top<8&&p.power>=goal(p)?x.cleared:0;
   p.finalStep=top===7?num(x.finalStep,4):0;
   p.seal=!!x.seal||top>=8;
@@ -53,9 +91,12 @@ export function clean(obj){
   p.spareGold=clamp(Number(x.spareGold)||0,0,.9999999);
   return p;
 }
+export const primary=()=>{try{return localStorage.getItem('kch.v3.slot')==='1'?'restart':'main'}catch{return 'main'}};
+export function setSlot(n){try{localStorage.setItem('kch.v3.slot',n===1?'1':'0')}catch{}}
+export function archiveLegacy(){for(const k of ['main','second']){const data=read(k);if(data&&data.journey!==3&&!read('backup-v2.'+k))write('backup-v2.'+k,data)}}
 export function read(k){try{return JSON.parse(localStorage.getItem('kch.v1.'+k))}catch{return null}}
 export function write(k,x){try{localStorage.setItem('kch.v1.'+k,JSON.stringify(x));return true}catch{return false}}
-export function player(id,key='main',data=read(key)){
+export function player(id,key=primary(),data=read(key)){
   return {...clean(data),key,id,x:id?1.26:-1.26,z:2.4,vx:0,vz:0,yaw:id?-.1:.1,
     action:'idle',phase:0,elapsed:0,duration:0,speed:0,zone:-1,
     streak:0,lastRep:-1e4,target:null,auto:0,lock:0,lastTurn:0};
@@ -68,31 +109,27 @@ export function upgrade(p){
 }
 export function ascend(p){
   if(p.rebirth>=8||p.power<goal(p))return false;
-  p.power=0;p.rebirth++;p.skin=p.stage=p.rebirth;p.finalStep=p.cleared=0;p.showcase=p.rebirth;p.sparePower=0;p.streak=0;p.lastRep=-1e4;
+  if(p.bosses?.[p.rebirth]!==3)return false;
+  if(p.rebirth<7)p.power=0;p.rebirth++;p.skin=p.stage=p.rebirth;p.finalStep=p.cleared=0;p.showcase=p.rebirth;p.sparePower=0;p.streak=0;p.lastRep=-1e4;
   return true;
 }
 export function pay(p,n){p.coins=Math.min(1e12,p.coins+n)}
-export function gain(p,zone,streak=0,together=false){
-  if(!zone?.base||p.power<zone.cost)return 0;
-  let m=zone.base*tiers[p.tier].rate*boost(p);
-  let raw=m*(1+(streak>=20?.5:streak>=10?.3:streak>=5?.2:0));
-  const alone=Math.max(Math.round(raw),streak>=5?Math.round(m)+1:1);
-  // Whole points: while both train, give the next quarter as an integer.
-  return together?alone+Math.ceil(alone/4):alone;
+export function gain(p,zone,streak=0,together=false,mode='station'){
+  if(!zone?.base||p.power<zone.cost&&mode==='station')return 0;
+  let m=trainGain({...p,streak},zone.id,mode);
+  return m*(together?1.06:1)
 }
 export function rep(p,i,t,together){
-  const zone=zones[i];if(!zone?.base||p.power<zone.cost)return false;
+  const zone=zones[i],mode=p.source||'station';if(!zone?.base||p.power<zone.cost&&mode==='station')return false;
   const before=bestZone(p),can=p.power>=goal(p);
   p.streak=t-p.lastRep<1.6?Math.min(20,p.streak+1):1;
   p.lastRep=t;p.combo=Math.max(p.combo,p.streak);
-  const exact=!!p.precise;
-  p.precise=false;
-  if(exact){p.streak=Math.min(20,p.streak+1);p.combo=Math.max(p.combo,p.streak)}
-  const base=gain(p,zone,p.streak,together);
-  const a=base*(p.buff?.power||1)+(p.sparePower||0)+1e-8;
-  const c=(zone.coins+(p.streak%5===0?1:0))*(p.buff?.money||1)+(p.spareGold||0)+1e-8;
-  const added=Math.floor(a)+(exact?Math.ceil(base*.25):0),coins=Math.floor(c);
-  p.sparePower=a%1;p.spareGold=c%1;
+  const exact=!!p.precise&&mode==='station';p.precise=false;
+  const base=gain(p,zone,p.streak,together,mode);
+  const a=base*(exact?1.25:1)*(p.buff?.power||1)+(p.sparePower||0);
+  const c=(zone.coins+(p.streak%5===0?1:0))*(p.buff?.money||1)+(p.spareGold||0);
+  const added=Math.floor(a+1e-8),coins=Math.floor(c+1e-8);
+  p.sparePower=Math.max(0,a-added);p.spareGold=Math.max(0,c-coins);
   p.power+=added;p.best=Math.max(p.best,p.power);p.earned+=coins;pay(p,coins);
   p.reps++;p.counts[i]++;
   return {added,coins,exact,unlock:bestZone(p)>before,ascend:!can&&p.power>=goal(p)};
@@ -109,7 +146,7 @@ export function snapshot(p){
 // Only validated numbers received from the other browser enter the simulation.
 export function receive(p,v){
   if(!Array.isArray(v)||v.length!==12||!v.every(Number.isSafeInteger))return false;
-  if(v[0]<-760||v[0]>760||Math.abs(v[1])>555||!act[v[3]]||v[4]<0||v[4]>100)return false;
+  if(Math.abs(v[0])>2500||v[1]<-76000||v[1]>2450||!act[v[3]]||v[4]<0||v[4]>100)return false;
   const nx=v[0]/100,nz=v[1]/100;
   if(!p.rx||Math.hypot(p.x-nx,p.z-nz)>4.4){p.x=nx;p.z=nz}
   p.rx={x:nx,z:nz,yaw:clamp(v[2],-650,650)/100,action:act[v[3]],phase:v[4]/100,speed:num(v[5],100)/100};

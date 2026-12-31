@@ -11,6 +11,7 @@ const keep=new Set([
   ...['arena','rivals'].map(k=>'art/'+k+'.webp?v='+version),
   ...['hall','blue','red'].map(k=>'art/'+k+'.webp'),
   ...[64,180,192,512].map(k=>'art/i'+k+'.png'),
+  ...Array.from({length:8},(_,i)=>['audio/v3-level-'+(i+1)+'.mp3','audio/v3-theme-'+(i+1)+'.mp3']).flat(),
   'audio/fx.mp3','audio/battle.mp3','audio/saga.mp3','audio/impact.mp3',
   ...['russo','manrope'].flatMap(n=>['latin','cyrillic'].map(l=>'fonts/'+n+'-'+l+'.woff2'))
 ].map(absolute));

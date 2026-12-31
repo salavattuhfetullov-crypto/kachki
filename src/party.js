@@ -1,7 +1,7 @@
 // Three-player star. The host owns two independent encrypted Room links.
 // Each guest needs only one. Guests cannot choose the sender of a packet.
 import {Room} from './net.js'
-import {unpack, titanEvent, titanValue} from './sync.js'
+import {bossEvent,unpack, titanEvent, titanValue} from './sync.js'
 export {createCode} from './net.js'
 
 const noop = () => {}
@@ -21,7 +21,7 @@ function readFrame(m) {
   let a = m.v
   if (!Array.isArray(a)) return null
   if (m.x !== undefined) {
-    if (a.length !== 12 || !Array.isArray(m.x) || m.x.length < 5 || m.x.length > 8) return null
+    if (a.length !== 12 || !Array.isArray(m.x) || m.x.length < 5 || (m.x.length > 8 && m.x.length!==20)) return null
     a = a.concat(m.x)
   }
   return unpack(a) ? a : null
@@ -166,6 +166,13 @@ export class Party {
       const first = this.publish(1), second = this.publish(2)
       return first || second
     }
+    if(m.t==='boss'){
+      const ev=bossEvent(m)
+      if(!ev)return false
+      if(!this.host)return this.links[this.seat].send(ev)
+      const a=this.links[1]?.send(ev),b=this.links[2]?.send(ev)
+      return !!(a||b)
+    }
     if (m.t === 'titan') {
       const event = titanEvent(m.v)
       if (!event) return false
@@ -206,6 +213,13 @@ export class Party {
         this.revisions[other] = m.q
         this.onMessage({t:'s', v:m.r}, other)
       }
+      return
+    }
+    if(m.t==='boss'){
+      const ev=bossEvent(m)
+      if(!ev)return
+      if(this.host&&this.states[other]==='connected')this.links[other].send({...ev,relayed:true,e:this.epoch})
+      this.onMessage(ev,this.host?i:m.relayed&&m.e===this.epoch?other:0)
       return
     }
     if (m.t === 'titan') {

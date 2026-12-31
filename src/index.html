@@ -115,6 +115,9 @@
           window.kachkiPage=window.parent;
           for(const k of ['--top','--base','--left','--right'])document.documentElement.style.setProperty(k,'0px');
         }
+        const playerLocation=(window.kachkiPage||window).location;
+        if(playerLocation.hostname==='salavattuhfetullov-crypto.github.io')window.KACHKI_API='https://kachki-v3.salavattuhfetullov.workers.dev';
+        else if(['localhost','127.0.0.1'].includes(playerLocation.hostname)&&playerLocation.port==='8787')window.KACHKI_API=playerLocation.origin;
         const js=document.createElement('script');
         js.src='./game.js?v=__V__';
         js.onerror=()=>restoreFile(js);

@@ -1,0 +1,99 @@
+/* V3 · Кузница. Только локальные стили, без шрифтов и изображений из сети. */
+.f3-forge{--line:#315273;--hot:#ffda69;--sky:#76ecff;--gear:#9deaff;position:fixed;inset:0;z-index:1850;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:#020a1cbd;color:#f1f8ff;isolation:isolate;pointer-events:auto;font:750 15px/1.26 var(--body,system-ui,sans-serif);overscroll-behavior:contain;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.f3-forge *{box-sizing:border-box}
+.f3-forge .f3-panel{width:min(100%,865px);height:min(100%,605px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border:2px solid #41688e;border-radius:22px;background:linear-gradient(130deg,#102d54,#08162f 60%);box-shadow:0 12px 40px #02061f88,inset 0 2px 0 #ffffff17}
+.f3-forge button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:12px;color:#eff8ff;border:1px solid #447397;background:linear-gradient(#274c76,#132d53);font:800 15px/1.16 var(--body,system-ui,sans-serif);touch-action:manipulation}
+.f3-forge button:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+.f3-forge button:active:not(:disabled){filter:brightness(1.16)}
+.f3-forge button:disabled{filter:none;opacity:.65;cursor:default}
+.f3-forge header,.f3-forge footer{position:static;inset:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#081735a6;padding:14px 19px;margin:0;height:auto;width:100%;border:0}
+.f3-forge header{border-bottom:1px solid var(--line)}
+.f3-forge h2,.f3-forge h3{margin:0;color:#f3f9ff;font:400 clamp(22px,3.8vw,30px)/1.07 var(--face,system-ui,sans-serif);letter-spacing:-.02em}
+.f3-forge h3{color:var(--gear);font-size:clamp(18px,3.1vw,25px);overflow-wrap:anywhere}
+.f3-forge small{display:block;color:#a6c4df;font:800 12px/1.25 var(--body,system-ui,sans-serif);margin:3px 0 0}
+.f3-forge .f3-balance{margin-left:auto;display:flex;align-items:center;gap:8px;max-width:48%;min-width:0;border-radius:12px;border:1px solid #396688;padding:6px 12px;background:#08162b;font-variant-numeric:tabular-nums}
+.f3-forge .f3-balance b{color:#acf3ff;overflow-wrap:anywhere;line-height:1.04}
+.f3-forge .f3-ore{width:26px;height:20px;flex-shrink:0}
+.f3-forge [data-f=exit]{font-size:27px;line-height:1;width:44px;height:44px;flex-shrink:0;border-radius:50%}
+.f3-forge .f3-content{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:20px;min-height:0;align-items:center;padding:16px 19px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#466986 #0a2141;scrollbar-width:thin}
+.f3-forge .f3-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;min-width:0;width:100%}
+.f3-forge .f3-slot{position:relative;min-height:50px;height:clamp(55px,13.4vh,93px);border:1.5px solid #3b6088;background:radial-gradient(ellipse at 50% 50%,#274971,#132c4e 70%);box-shadow:inset 0 -3px 0 #04152940;touch-action:pan-y}
+.f3-forge .f3-slot[aria-pressed=true]{border:2px solid var(--hot);box-shadow:inset 0 0 0 2px #704d20;background:radial-gradient(ellipse at 50% 50%,#755233,#2d3449)}
+.f3-forge .f3-current:not([aria-pressed=true]){border-color:var(--sky)}
+.f3-forge .f3-index,.f3-forge .f3-tag{position:absolute;top:5px;font:800 11px/1 var(--body,system-ui,sans-serif);color:#bfdbf6}
+.f3-forge .f3-tag{right:4px;color:#8effcb;font-size:15px}
+.f3-forge .f3-index{left:6px}
+.f3-forge .f3-symbol{display:block;flex-shrink:0;width:65%;height:68%;user-select:none;pointer-events:none}
+.f3-forge .f3-locked:not([aria-pressed=true]) .f3-symbol{opacity:.52}
+.f3-forge .f3-symbol .f3-a{fill:currentColor}
+.f3-forge .f3-symbol .f3-s{fill:#294668}
+.f3-forge .f3-slots{display:flex;gap:3px;position:absolute;bottom:6px;left:24%;right:24%}
+.f3-forge .f3-slots i{flex:1;display:block;height:4px;border-radius:4px;background:#54728d}
+.f3-forge .f3-slots i.done{background:var(--hot)}
+.f3-forge .f3-info{min-width:0;display:grid;gap:13px;width:100%;color:#e6f4ff}
+.f3-forge .f3-intro{display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:15px;background:linear-gradient(115deg,#274d72,#102645);border:1px solid #48779a}
+.f3-forge .f3-intro .f3-symbol{width:82px;height:82px}
+.f3-forge .f3-intro small{font-size:10px;letter-spacing:.105em;margin:0 0 5px}
+.f3-forge .f3-intro span{display:block;font-size:13px;margin-top:5px}
+.f3-forge dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;margin:0;font-size:14px}
+.f3-forge dt{color:#99bddf}
+.f3-forge dd{margin:0;text-align:right}
+.f3-forge .f3-stages{display:grid;gap:5px}
+.f3-forge .f3-stages>div{display:flex;align-items:center;gap:9px;padding:5px 10px;border:1px solid transparent;border-radius:10px;background:#102b4b;color:#aac0d9;font-size:13px}
+.f3-forge .f3-stages i{width:22px;height:22px;background:#04142b;display:grid;place-items:center;border-radius:7px;font:800 12px system-ui}
+.f3-forge .f3-stages .done{background:#11394a;color:#83f5cf}
+.f3-forge .f3-stages .next{border-color:#9f773e;color:#ffe192;background:#463522}
+.f3-forge .f3-info p{font-size:12px;line-height:1.38;color:#b1d5eb;margin:0}
+.f3-forge footer{border-top:1px solid var(--line)}
+.f3-forge [data-f=tip]{color:#b6d6f1;font-size:13px;overflow-wrap:anywhere;min-width:0}
+.f3-forge .f3-buttons{display:flex;gap:8px;flex-shrink:0}
+.f3-forge .f3-buttons button{padding:9px 18px;gap:6px;min-width:100px}
+.f3-forge .f3-buttons .f3-go{color:#241906;background:linear-gradient(#ffe785,#ffba47);border-color:#ffe9ad;min-width:176px}
+.f3-forge .f3-go:disabled{background:#203c55;color:#d4e9f8;border-color:#416683;opacity:1}
+@media(max-width:680px) and (orientation:portrait),(max-width:520px){
+ .f3-forge .f3-panel{height:100%;border-radius:17px}
+ .f3-forge header,.f3-forge footer{padding:7px 10px;gap:8px}
+ .f3-forge footer{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+ .f3-forge .f3-content{grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;padding:9px 10px}
+ .f3-forge .f3-grid{gap:4px}
+ .f3-forge .f3-slot{height:clamp(48px,7.3vh,70px);border-radius:10px}
+ .f3-forge .f3-slots{bottom:4px}
+ .f3-forge .f3-slots i{height:3px}
+ .f3-forge .f3-index{font-size:10px;left:5px}
+ .f3-forge .f3-tag{top:3px;right:3px}
+ .f3-forge .f3-info{gap:8px}
+ .f3-forge .f3-intro{padding:7px 8px;gap:8px}
+ .f3-forge .f3-intro .f3-symbol{height:55px;width:55px}
+ .f3-forge .f3-intro span{font-size:12px}
+ .f3-forge dl{gap:3px 9px;font-size:13px}
+ .f3-forge .f3-stages{gap:3px}
+ .f3-forge .f3-stages>div{padding:2px 6px;font-size:12px}
+ .f3-forge .f3-stages i{height:18px;width:18px}
+ .f3-forge .f3-buttons{gap:5px}
+ .f3-forge .f3-buttons button,.f3-forge .f3-buttons .f3-go{flex:1;min-width:0;padding:7px 3px;font-size:13px;gap:3px}
+ .f3-forge .f3-buttons .f3-go{flex:1.65}
+ .f3-forge [data-f=tip]{font-size:12px}
+ .f3-forge .f3-balance{max-width:42%;padding:4px 6px;gap:3px;font-size:13px}
+ .f3-forge .f3-ore{width:20px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:521px){
+ .f3-forge .f3-panel{height:100%;border-radius:15px}
+ .f3-forge header,.f3-forge footer{gap:8px;padding:5px 10px}
+ .f3-forge header>div:first-child{display:flex;gap:12px;align-items:center}
+ .f3-forge .f3-content{padding:6px 10px;gap:12px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1.07fr)}
+ .f3-forge .f3-grid{gap:4px;position:sticky;top:0}
+ .f3-forge .f3-slot{height:clamp(44px,14.7vh,65px);min-height:44px;border-radius:9px}
+ .f3-forge h2,.f3-forge h3{font-size:19px}
+ .f3-forge .f3-info{gap:5px}
+ .f3-forge .f3-intro{padding:5px}
+ .f3-forge .f3-intro .f3-symbol{height:46px;width:46px}
+ .f3-forge .f3-intro span,.f3-forge .f3-intro small{margin:1px 0}
+ .f3-forge .f3-info p,.f3-forge [data-f=tip]{font-size:11px}
+ .f3-forge dl{font-size:12px;gap:3px 6px}
+ .f3-forge .f3-stages{gap:2px}
+ .f3-forge .f3-stages>div{padding:1px 4px;font-size:12px;gap:6px}
+ .f3-forge .f3-stages i{height:16px;width:16px}
+ .f3-forge .f3-buttons button,.f3-forge .f3-buttons .f3-go{min-width:76px;padding:5px 10px;font-size:13px}
+ .f3-forge .f3-buttons .f3-go{min-width:146px}
+}
+@media(prefers-reduced-motion:no-preference){.f3-forge .f3-slot:active .f3-symbol{transform:translateY(1px) scale(.96)}}

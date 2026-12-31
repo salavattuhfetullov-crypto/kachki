@@ -1,9 +1,15 @@
 {
-  "name":"kachki",
-  "private":true,
-  "version":"1.0.0",
-  "type":"module",
-  "description":"Качки — Битва за зал. Аркада для двоих.",
-  "scripts":{"build":"node build.mjs"},
-  "devDependencies":{"esbuild":"0.25.11"}
+  "name": "kachki",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "description": "Качки — Путь восьми рун. Восемь миров для компании из трёх игроков.",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server/start.mjs",
+    "test": "node qa/cloud-check.mjs && node qa/cloud-rewards.mjs && node qa/pets-core.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.11"
+  }
 }

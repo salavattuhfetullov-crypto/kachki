@@ -1,4 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
+import { createTraining,exercise,activity } from './avatar-training.js';
+import { createArsenal,costumeMove } from './avatar-weapons.js';
+import { createShell } from './avatar-forms.js';
 import { createWardrobe } from './athlete-gear.js';
 
 // The rig faces +Z. One colored, indexed mesh per rigid part, no textures or skins.
@@ -150,219 +153,8 @@ function lightning(b, x, y, z, r, color, edge) {
   b.emblem(p.map(([a, d]) => [x + a * r, y + d * r]), z, color, .014, edge);
 }
 
-// Each lock is a tapered, swept prism. A few separately lit planes read at phone scale.
-function hairstyle(b, p, id) {
-  const dir = id ? -1 : 1;
-  b.box(p.dark, 0, .135, -.105, .648, .357, .391, .075);
-  b.profile([[.167, .318, .291, p.dark], [.217, .335, .307, p.hair],
-    [.266, .328, .289, p.hair], [.329, .261, .218, p.hair]], 24, .45, .68);
-  function lock(path, color = p.hair, bright = p.shine) {
-    const grid = path.map(([x, y, z, r, d, angle]) => {
-      const start = path[0], end = path[path.length - 1];
-      angle ??= Math.atan2(start[0] - end[0], end[1] - start[1]);
-      angle *= dir;
-      return Array.from({ length: 8 }, (_, k) => {
-        const a = TAU * (k + .5) / 8;
-        const w = r * Math.sign(sin(a)) * abs(sin(a)) ** .68;
-        const h = d * Math.sign(cos(a)) * abs(cos(a)) ** .68;
-        return [x * dir + cos(angle) * w, y + sin(angle) * w, z + h];
-      });
-    });
-    b.sheet(grid, (i, j) => (j === (id ? 6 : 0) && i > 0) ? bright : color, .41);
-  }
-  // Nape and temples.
-  for (const s of [-1, 1]) {
-    lock([[.21 * s, .16, -.14, .079, .121], [.309 * s, .086, -.176, .074, .131],
-      [.361 * s, .039, -.238, .003, .005]], p.dark, p.hair);
-    lock([[.109 * s, .197, -.117, .096, .156], [.261 * s, .219, -.119, .099, .166],
-      [.361 * s, .229, -.139, .069, .139], [.443 * s, .291, -.157, .003, .004]], p.dark, p.hair);
-    lock([[.054 * s, .274, -.119, .115, .121], [.155 * s, .354, -.157, .116, .144],
-      [.221 * s, .395, -.193, .092, .096], [.302 * s, .441, -.312, .004, .003]]);
-    lock([[.073 * s, .178, -.245, .121, .061], [.081 * s, .052, -.268, .102, .053],
-      [.153 * s, -.087, -.293, .003, .002]], p.dark, p.hair);
-  }
-  lock([[-.129, .256, .035, .112, .155, 1.15], [-.254, .284, .067, .104, .17, 1.19],
-    [-.346, .314, .091, .065, .132, 1.02], [-.438, id ? .414 : .359, .014, .002, .002, .9]]);
-  lock([[.192, .249, .079, .086, .13, -1.32], [.29, .281, .11, .073, .157, -1.46],
-    [.352, .264, .151, .058, .126, -1.98], [.386, .163, .22, .002, .002, -2.54]]);
-  // The main quiff, combed in opposite directions on the two athletes.
-  lock([[-.023, .263, -.085, .158, .185, .2], [-.051, .377, -.06, .147, .159, .31],
-    [-.119, .46, -.049, .088, .133, .49], [-.186, id ? .549 : .52, -.12, .002, .003, .71]]);
-  lock([[-.043, .234, .101, .103, .122, .67], [-.139, .316, .124, .105, .153, .86],
-    [-.22, .375, .135, .076, .132, .81], [-.29, id ? .492 : .468, .07, .003, .003, .71]]);
-  lock([[.123, .211, .109, .119, .136, -.05], [.147, .309, .121, .139, .165, .023],
-    [.148, .392, .115, .111, .14, .209], [.102, .466, .091, .066, .096, .535],
-    [.032, id ? .557 : .545, .043, .002, .002, .75]]);
-  lock([[.093, .268, .231, .069, .056, 1.18], [.032, .32, .264, .066, .076, 1.531],
-    [-.048, .294, .303, .048, .063, 2.098], [-.104, id ? .219 : .152, .346, .002, .002, 2.61]]);
-}
-
-function headShape(b, p, id) {
-  b.box(p.skin, 0, -.036, 0, .627, .474, .55, .059, 0, 0, 0, true);
-  hairstyle(b, p, id);
-  for (const s of [-1, 1]) {
-    b.box(p.skin, .318 * s, -.034, .032, .095, .153, .122, .036, .09, 0, .08 * s);
-    b.box(p.dark, .311 * s, .068, .14, .033, .178, .069, .012, .29);
-  }
-  b.profile([[.116, .326, .3, p.shade], [.124, .342, .318, p.band],
-    [.202, .342, .318, p.seam], [.211, .34, .315, p.band], [.218, .326, .304, p.band]],
-  24, .385, .82);
-  b.box(p.band, id ? .244 : -.244, .166, -.306, .136, .111, .133, .036, 0, .2, id ? .3 : -.3);
-}
-function bandTails(b, p, id) {
-  const s = id ? 1 : -1;
-  for (let i = 0; i < 2; i++) {
-    const color = i ? p.top : p.band;
-    const rows = i
-      ? [[0, 0, 0, .065], [.085, -.009, -.046, .078], [.19, -.081, -.085, .09], [.247, -.086, -.123, .085]]
-      : [[0, 0, 0, .071], [.115, .027, -.034, .089], [.224, .018, -.047, .097], [.327, .068, -.084, .102]];
-    const grid = rows.map(([x, y, z, w], j) => {
-      const skew = j === rows.length - 1 ? .033 : -.012;
-      return [[s * (x - skew), y - w * .5, z + .012], [s * (x + skew), y + w * .5, z + .012],
-        [s * (x + skew), y + w * .5, z - .012], [s * (x - skew), y - w * .5, z - .012]];
-    });
-    if (s > 0) for (const ring of grid) ring.reverse();
-    b.sheet(grid, (_, j) => j === 0 || j === 2 ? color : p.seam);
-    b.quad(...grid[grid.length - 1], color);
-  }
-}
-function eyes(b) {
-  for (const s of [-1, 1]) {
-    b.box(0x160e16, .111 * s, 0, 0, .073, .099, .058, .026);
-    b.box(0x070b19, .111 * s, -.006, .017, .06, .076, .028, .013);
-    b.box(white, .111 * s - .009, .017, .033, .021, .022, .008, .003);
-  }
-}
-function grin(b, variant) {
-  const red = variant === 'laugh', frown = variant === 'frown';
-  const width = frown ? .107 : red ? .161 : .157;
-  const points = (v, span = 1, shift = 0, z = 0) => {
-    const row = [];
-    for (let i = 0; i <= 16; i++) {
-      const x = (i / 8 - 1) * span + shift, h = max(.01, 1 - x * x);
-      const top = frown ? -.13 - .04 * x * x : -.113 + .041 * x * x + x * (red ? -.011 : .012);
-      const y = top - (frown ? .026 : red ? .106 : .097) * h ** .69 * (typeof v === 'function' ? v(x) : v);
-      row.push([x * width, y, .279 + .006 * h + z]);
-    }
-    return row;
-  };
-  b.sheet([points(1), points(0)], [frown ? 0x4f221d : 0x2d0d15], 0, false);
-  if (frown) return;
-  b.sheet([points(red ? .425 : .474, .818, -.025, .0015), points(.111, .857, -.025, .0015)], [white], 0, false);
-  if (red) {
-    b.sheet([points(.925, .475, .096, .0015), points(x => .687 + .85 * (x - .096) ** 2, .475, .096, .0015)],
-      [0xff5660], 0, false);
-  } else {
-    b.sheet([points(.908, .761, -.01, .0015), points(.53, .814, -.017, .0015)], [ice], 0, false);
-  }
-}
-
-function tank(b, p) {
-  // The collar and contrast piping follow a U in the actual shoulder surface.
-  const round = x => Math.sign(x) * abs(x) ** .68;
-  const steps = 40;
-  const shape = (w, d, y, shift = 0) => Array.from({ length: steps }, (_, j) => {
-    const a = TAU * j / steps, x = round(sin(a)), z = round(cos(a));
-    return [w * x, typeof y === 'function' ? y(x, z) : y, d * z + shift];
-  });
-  const collar = (x, z) => .504 - (z > 0 ? .127 : .055) * (1 - clamp(abs(x) / .64) ** 2.45) - .035 * abs(x) ** 9;
-  const grid = [
-    shape(.244, .16, .014), shape(.269, .18, .061), shape(.267, .179, .104),
-    shape(.297, .194, .205), shape(.343, .214, .308, .004),
-    shape(.36, .218, (x, z) => collar(x, z) - .038, .006),
-    shape(.356, .222, (x, z) => collar(x, z) - .027, .005),
-    shape(.354, .22, collar, .005), shape(.333, .165, (x, z) => lerp(collar(x, z), .535 - .033 * x * x, .62)),
-    shape(.275, .096, x => .533 - .025 * x * x), shape(.112, .046, .54)
-  ];
-  for (const ring of [grid[8], grid[9]]) for (const pt of ring) {
-    if (pt[2] <= 0 || abs(pt[0]) > .195) continue;
-    const chest = sin(PI * abs(pt[0]) / .195);
-    pt[1] += .017 * chest; pt[2] += .032 * chest;
-  }
-  b.sheet(grid, (i, j) => {
-    const x = abs(grid[7][j][0] + grid[7][(j + 1) % steps][0]) * .5;
-    if (i >= 7 && x < .215) return p.skin;
-    if (i < 1 || (i === 5 && x < .215)) return p.shade;
-    if ((i === 6 && x < .215) || (x > .335 && i > 3)) return p.edge;
-    return p.top;
-  }, .82);
-  b.profile([[.453, .165, .132, p.skin], [.512, .146, .126, p.shadow],
-    [.598, .135, .122, p.shadow], [.665, .146, .125, p.skin]], 12, .72, .62);
-  const start = b.p.length;
-  lightning(b, 0, .276, .224, .155, p.sign, p.shade);
-  for (let j = start; j < b.p.length; j += 3) b.p[j + 2] += .148 * (b.p[j + 1] - .276);
-  for (const s of [-1, 1]) {
-    b.box(p.edge, s * .314, .197, -.025, .02, .228, .045, .007, 0, 0, -.33 * s);
-    b.box(p.edge, s * .051, .349, -.22, .116, .025, .009, .004, 0, 0, .435 * s);
-  }
-}
-function shorts(b, p) {
-  b.profile([[-.097, .273, .158, midnight], [-.02, .288, .19, midnight],
-    [.038, .269, .19, boot], [.074, .26, .184, boot]], 16, .55);
-  b.box(p.edge, 0, .039, .187, .095, .031, .016, .006);
-}
-function belt(b) {
-  b.profile([[-.002, .291, .195, gold], [.014, .291, .197, boot],
-    [.073, .288, .196, gold], [.083, .286, .194, gold]], 16, .54);
-  b.box(gold, 0, .042, .202, .153, .119, .048, .026);
-  lightning(b, 0, .043, .231, .081, white, 0xe4981a);
-}
-
 const THIGH = .296, CALF = .288, ANKLE = .135;
 const HUMERUS = .318, ULNA = .348;
-function thigh(b, p, s) {
-  b.profile([[-.312, .089, .09, p.skin, .015], [-.256, .107, .118, p.skin, .014],
-    [-.165, .109, .112, p.skin]], 12, .68);
-  b.profile([[-.235, .133, .143, p.edge], [-.219, .141, .149, p.top],
-    [-.198, .141, .151, midnight], [-.102, .139, .154, midnight], [.019, .137, .142, midnight]], 12, .56);
-  b.box(p.top, s * .134, -.093, -.012, .012, .214, .064, .004);
-}
-function calf(b, p) {
-  b.box(p.skin, 0, -.016, .017, .192, .173, .198, .062);
-  b.profile([[-.188, .073, .071, p.skin], [-.137, .085, .087, p.skin, -.012],
-    [-.079, .099, .107, p.skin, -.008], [.009, .086, .091, p.skin]], 12, .81);
-  b.profile([[-.29, .09, .089, ice], [-.166, .095, .103, p.top, -.01],
-    [-.146, .102, .106, white, -.01], [-.135, .102, .107, p.top, -.011],
-    [-.123, .103, .109, white, -.011], [-.105, .105, .111, white, -.011]], 12, .66);
-}
-function shoe(b, p, s) {
-  b.box(boot, 0, -.113, .054, .274, .044, .415, .019);
-  b.box(white, 0, -.079, .054, .285, .055, .42, .024);
-  b.box(p.top, 0, -.025, .05, .269, .13, .398, .052);
-  b.box(p.shade, 0, .017, -.02, .245, .135, .252, .044);
-  b.box(p.edge, 0, -.008, .135, .246, .1, .178, .037, .215);
-  b.box(white, 0, -.034, .199, .251, .077, .105, .031, .15);
-  b.box(p.band, s * .133, -.014, .076, .017, .051, .165, .007, .235);
-  b.box(white, s * .136, -.013, .042, .016, .086, .051, .005, -.52);
-  for (let j = 0; j < 3; j++)
-    b.box(white, 0, .071 - .014 * j, .066 + .041 * j, .144, .018, .022, .007, .31, (j % 2 - .5) * .22);
-}
-function bicep(b, p) {
-  b.profile([[-HUMERUS - .061, .055, .059, p.skin], [-.332, .097, .103, p.skin],
-    [-.262, .114, .123, p.skin, .007], [-.207, .132, .148, p.skin, .023],
-    [-.166, .13, .141, p.skin, .021], [-.094, .111, .119, p.skin, .006]], 12, .8, .39);
-  b.profile([[-.157, .077, .081, p.skin], [-.107, .137, .146, p.skin],
-    [-.025, .159, .167, p.skin], [.053, .142, .155, p.skin],
-    [.112, .093, .099, p.skin], [.128, .057, .065, p.skin]], 12, .79, .29);
-}
-function forearm(b, p) {
-  b.profile([[-.304, .084, .091, p.skin], [-.213, .094, .101, p.skin, .002],
-    [-.108, .114, .123, p.skin, .001], [-.054, .116, .12, p.skin],
-    [.019, .091, .098, p.skin], [.041, .072, .077, p.skin]], 12, .77, .32);
-  b.profile([[-.302, .104, .108, p.shade], [-.283, .112, .114, p.band],
-    [-.235, .111, .117, p.edge], [-.219, .113, .119, p.shade],
-    [-.213, .109, .114, p.band], [-.193, .114, .12, p.band]], 12, .74, .6);
-}
-function fist(b, p, s) {
-  b.box(boot, 0, -.007, -.006, .218, .171, .198, .043);
-  for (let j = 0; j < 4; j++) {
-    const x = (1.5 - j) * .05 * s, y = j === 0 ? -.013 : j === 3 ? -.01 : .003;
-    b.box(p.skin, x, .051 + y, .036, .049, .106, .119, .02);
-    b.box(midnight, x, .01 + y, .067, .05, .088, .079, .015);
-  }
-  b.box(p.skin, -.089 * s, .041, .073, .074, .095, .075, .027, -.2, 0, -.33 * s);
-  b.box(p.shade, 0, -.066, .035, .211, .037, .126, .016);
-}
 function glove(b, p, s) {
   b.box(p.shade, 0, -.05, -.018, .253, .227, .227, .084);
   b.box(p.top, 0, .049, .008, .308, .251, .286, .091, 0, 0, 0, true);
@@ -496,41 +288,29 @@ export function createAthlete(id) {
     return obj;
   }
   const rig = group(root, 'Stance'), trunk = group(rig, 'Spine'), neck = group(trunk, 'Neck');
-  const body = part(trunk, 'Singlet', b => tank(b, p));
-  const hips = part(rig, 'Shorts', b => shorts(b, p));
-  const champ = part(trunk, 'Champion', belt, metal);
-  const head = group(neck, 'Head');
-  head.position.y = .236;
-  part(head, 'Quiff', b => headShape(b, p, id));
-  const tails = part(head, 'Ribbons', b => bandTails(b, p, id));
-  tails.position.set(-lead * .244, .166, -.303);
-  const gaze = part(head, 'Eyes', eyes);
-  gaze.position.set(0, -.021, .257);
-  const faces = ['grin', 'laugh', 'frown'].map(label => part(head, label, b => grin(b, label)));
-  const medals = [-1, 0, 1].map(n => part(head, 'Rank', b => {
-    const star = Array.from({ length: 10 }, (_, j) => {
-      const a = TAU * j / 10, r = j % 2 ? .016 : .036;
-      return [sin(a) * r, cos(a) * r];
-    });
-    b.emblem(star, .322, n === 0 ? lemon : gold, .012, 0xc37913);
-  }, metal));
+  const empty = new T.BufferGeometry(), noGear = new T.BufferGeometry();
+  const body = part(trunk, 'Singlet', empty), hips = part(rig, 'Shorts', empty);
+  const head = group(neck, 'Head'), skull = part(head, 'Skull', empty);
+  const gaze = part(head, 'Eyes', empty);
+  const visorPivot = group(head, 'Hinge');
+  visorPivot.position.set(0,.202,.036);
+  const hood = part(visorPivot, 'Visor', empty, metal);
+  hood.position.set(0,-.202,-.036);
+  const faces = ['grin', 'laugh', 'frown'].map(label => part(head, label, empty));
   let gearTier = -1, steelShape, steelBend, bentBy = 0;
-  const noGear = new T.BufferGeometry();
   const bar = part(trunk, 'Bar', noGear, metal);
   const impact = part(rig, 'Power', b => flash(b, p), glint);
   const aura = part(rig, 'Level', b => flash(b, p, true), glint);
-  const calfGeo = shape(b => calf(b, p)), upperGeo = shape(b => bicep(b, p)), foreGeo = shape(b => forearm(b, p));
-  const limbs = [-1, 1].map(s => {
-    const brow = part(head, 'Brow', b => {
-      const poly = [[-.107, .026], [.09, .038], [.107, -.028], [-.086, -.022]];
-      b.emblem(poly.map(([x, y]) => [s * x, y]), .306, 0x251516, .041, 0x170e18);
-    });
-    return { s, brow, hip: vector(), ankle: vector(), origin: vector(), target: vector(),
-      thigh: part(rig, 'Thigh', b => thigh(b, p, s)), calf: part(rig, 'Shin', calfGeo),
-      foot: part(rig, 'Sneaker', b => shoe(b, p, s)), arm: part(trunk, 'Deltoid', upperGeo),
-      forearm: part(trunk, 'Wrist', foreGeo), hand: part(trunk, 'Grip', b => fist(b, p, s)),
-      glove: part(trunk, 'Glove', b => glove(b, p, s)), weight: part(trunk, 'Dumbbell', noGear, metal) };
-  });
+  const limbs = [-1, 1].map(s => ({
+    s, hip: vector(), ankle: vector(), origin: vector(), target: vector(),
+    thigh: part(rig,'Thigh',empty), calf: part(rig,'Shin',empty),
+    foot: part(rig,'Sneaker',empty), arm: part(trunk,'Deltoid',empty),
+    forearm: part(trunk,'Wrist',empty), hand: part(trunk,'Grip',empty),
+    glove: part(trunk,'Glove',b=>glove(b,p,s)), weight: part(trunk,'Dumbbell',noGear,metal)
+  }));
+  const selectShell=createShell({body,hips,skull,gaze,faces,limbs,p,owned,shape,empty,hood});
+  const station = createTraining({rig,trunk,limbs,part,owned,metal});
+  const arsenal = createArsenal({trunk,limbs,part,owned,metal});
   const wardrobe = createWardrobe({root, rig, trunk, body, head, limbs, p, part, owned, cloth, metal, bar});
   // Only allocate currently equipped plates, and share the dumbbell between hands.
   function equip(tier) {
@@ -546,6 +326,7 @@ export function createAthlete(id) {
     for (const limb of limbs) limb.weight.geometry = dumbbell;
   }
   let lastAction = '', lastPhase = 0, swing = lead, stride = .25 * id;
+  let lastJump=0,settle=1;
   let currentGrowth = 0, currentSway = 0, currentBreath = 0;
   const proxy = new T.Object3D();
   const grasp=vector(), inverse=new T.Quaternion();
@@ -565,22 +346,30 @@ export function createAthlete(id) {
     return rig.localToWorld(knuckles(out));
   }
   function update(s = {}, t = 0, dt = 0) {
-    const action = s.action || 'idle';
+    const stationId=exercise(s),action=activity(s,stationId);
     const reduced = !!s.reduced;
     const power = max(0, Number(s.power) || 0);
     const g = clamp(s.growth ?? power / (power + 150));
     const rank = max(0, s.rebirth | 0);
     const skin=clamp(s.skin|0,0,8), level=clamp(s.step|0,0,10);
-    const cast=clamp(s.cast||0), ascend=clamp(s.ascend||0), jump=clamp(s.jump||0);
+    const cast=costumeMove(s,skin), ascend=clamp(s.ascend||0), jump=clamp(s.jump||0);
     const pull=clamp(s.pull||0), tug=between(pull,0,.14);
     const form=s.form||skin, finale=form===8&&ascend>0, strike=clamp(s.strike||0);
     const slam=finale?pulse(strike,.009,.5/1.53,.39,.897):0;
     const charge=finale?between(ascend,.146,.87)*(1-between(strike,.035,.317)):0;
     const crush=form===5?pulse(ascend,.313,.44,.468,.665):0;
-    const airborne=sin(PI*jump), landing=pulse(jump,.753,.938,.954,1);
+    // V3 already transmits a height fraction, including the held flight
+    // plateau. Legacy callers without world state still pass a phase 0..1.
+    const heightSignal=s.world!=null||s.jumpTime!=null;
+    const airborne=heightSignal?jump:sin(PI*jump);
+    if(heightSignal&&dt>0&&dt<.2&&lastJump>0&&!jump)settle=0;
+    else if(jump||dt<=0||dt>=.2)settle=1;
+    settle=clamp(settle+max(0,dt)/.211);lastJump=jump;
+    const landing=stationId>=0||pull||ascend?0:heightSignal?
+      pulse(settle,0,.235,.358,1):pulse(jump,.753,.938,.954,1);
     const shift=sin(PI*ascend), ability=pulse(cast,0,.244,.727,1);
-    const newPath=s.step!==undefined||s.skin!==undefined;
-    const slouch=newPath&&!skin&&!pull&&!ascend&&!cast&&action==='idle'?(level?.17:1)*(1-g):0;
+    selectShell(skin,skin?0:clamp(s.palette|0,0,5));
+    const slouch=!skin&&!pull&&!ascend&&!cast&&action==='idle'?(level?.024:.159)*(1-g):0;
     const phase = clamp(s.phase || 0), speed = clamp(s.speed ?? 1);
     const walking = action === 'walk', running = action === 'run', moving = walking || running;
     const curl = action === 'curl', duel = action === 'duel', boxing = action === 'punch';
@@ -593,27 +382,38 @@ export function createAthlete(id) {
     const tt = reduced ? 0 : t + id * .83;
     const breath = sin(tt * 3.2), sway = sin(tt * 2.1);
     currentBreath = breath; currentSway = sway; currentGrowth = g;
-    const lift = (curl || duel || pressing) ? pulse(phase, .015, .475, .542, .99) : 0;
-    const squat = squatting ? pulse(phase, .01, .46, .525, .965) : 0;
+    // At level six the weight slows through the sticking point. The second
+    // push only starts after the elbows have stopped accelerating.
+    const heavy=level>=6&&(curl||duel||pressing||squatting);
+    const resisted=heavy?phase-.056*pulse(phase,.067,.312,.369,.538):phase;
+    const lift = (curl || duel || pressing) ? pulse(resisted, .015, .475, .542, .99) : 0;
+    const squat = squatting ? pulse(resisted, .01, .46, .525, .965) : 0;
     const press = pressing ? lift : 0;
     const punch = boxing ? pulse(phase, .17, .45, .482, .845) : 0;
     const wind = boxing ? pulse(phase, 0, .165, .21, .351) : 0;
-    const stepRate = running ? 1.55 + speed * .77 : .85 + speed * .76;
+    const stepRate = (running ? 1.55 + speed * .77 : .85 + speed * .76)*(skin===5?.779:skin===1?1.115:skin===8?.84:1);
     if (moving) {
       if (dt <= 0) stride = (t * stepRate + .25 * id) % 1;
       else stride = (stride + stepRate * min(.1, dt)) % 1;
     }
-    const pace = running ? .69 + .31 * speed : walking ? .38 + .62 * speed : 0;
+    const gliding=skin===8&&!s.tread&&stationId<0&&moving;
+    const pace = (gliding?.162:1)*(running ? .69 + .31 * speed : walking ? .38 + .62 * speed : 0);
     // Walking has a double-support phase. Running trades that overlap for flight.
     const contact = running ? .377 : .58, gait = TAU * (stride - contact * .5);
     const step = -sin(gait) * pace, bounce = (running ? -1 : 1) * cos(2 * gait) * pace;
     const celebrate = win ? .77 + .23 * sin(tt * 6.8) : 0;
     const rise = ascend ? shift : reborn ? pulse(phase, .075, .455, .545, .925) : 0;
-    const hop = reduced ? 0 : win ? .089 * max(0, sin(tt * 6.8)) ** 2
-      : finale?.063*rise:form===5&&ascend?.423*pulse(ascend,.005,.234,.25,.434):.231 * rise;
-    const effort = max(lift, squat, punch, rise, tug, ability);
+    const stationLift=station.begin(stationId,phase,t,g,reduced);
+    const free=!station.enabled&&!tug&&!ascend&&!jump&&!win&&!lose&&!reborn&&!boxing&&!duel&&!curl&&!squatting&&!pressing;
+    const planted=free&&!moving&&!cast;
+    const workout=station.enabled||stationId===12||boxing||duel||curl||squatting||pressing||!!s.tread||win||lose||reborn;
+    const attacking=arsenal.begin(s,skin,workout,moving);
+    const hover=skin===8&&free&&!workout ? .094 + .028 * sin(tt*2.7) : 0;
+    const hop = hover + stationLift + (reduced ? 0 : win ? .089 * max(0, sin(tt * 6.8)) ** 2
+      : finale?.063*rise:form===5&&ascend?.423*pulse(ascend,.005,.234,.25,.434):.231 * rise);
+    const effort = max(lift,squat,punch,rise,tug,ability,attacking,station.effort);
     const pressDip = pressing ? pulse(phase, 0, .084, .097, .24) : 0;
-    rig.scale.setScalar(1 + .205 * g + .023 * min(1, rank) + (reduced ? 0 : .049 * rise));
+    rig.scale.setScalar(1.058 + .153 * g + .018 * min(1, rank) + (reduced ? 0 : .049 * rise));
     const flip=!reduced&&form===1&&ascend?-TAU*between(ascend,.256,.809):0;
     rig.rotation.set(flip,reborn&&!ascend&&!reduced?TAU*between(phase,.055,.912):0,0);
     // Pivot the aerial roll about the athlete's mid-point, not the feet.
@@ -630,53 +430,65 @@ export function createAthlete(id) {
       - .048 * lift * (curl || duel) - .064 * celebrate;
     trunk.rotation.y += (running ? .216 : .146) * step + (duel ? -.097 * liftingSide * lift : 0);
     trunk.rotation.z += .025 * step - .046 * lose;
-    const strain=reduced?0:sin(t*39)*(.015*tug*pull+.008*(level>=6?press:0));
+    const strain=reduced?0:sin(t*39)*(.015*tug*pull+.009*(heavy?max(lift,squat):0));
     trunk.position.y-=.03*slouch+.092*landing+.108*tug-.045*pull+.046*(skin===5?ability:0)+.243*slam+.193*crush;
     trunk.position.z+=.021*slouch+.074*tug+.066*ability;
     trunk.rotation.x+=.109*slouch+.153*landing+(.384-.436*pull)*tug+strain+.136*airborne;
     trunk.rotation.x+=.419*slam+.226*crush-.079*charge;
     if(skin===4)trunk.rotation.x+=.29*ability;
-    if(skin===5||skin>=7)trunk.rotation.x+=ability*(.37*between(cast,.36,.54)-.181);
-    if(skin===1||skin===2||skin>=7)trunk.rotation.y-=.274*ability;
+    if(skin===5||skin===7)trunk.rotation.x+=ability*(.37*between(cast,.36,.54)-.181);
+    if(skin===1||skin===2||skin===7)trunk.rotation.y-=(skin===2?-.274:.274)*ability;
+    // Each form has a rest stance, foot separation and running cadence.
+    if(free||airborne>0&&moving){
+      const rock=skin===5, crouch=skin===1||skin===3, regal=skin===8;
+      trunk.position.y-=(crouch?(skin===1?.147:.094):rock?.097:0)*(1-airborne);
+      trunk.position.y+=planted&&level>=1?.028:0;
+      trunk.position.y+=rock?.021*bounce:0;
+      trunk.rotation.x+=(crouch?.191:rock?.142:regal?-.073:0)*(1-airborne);
+      trunk.rotation.y+=planted?([0,-.201,.153,-.125,-.059,.126,-.152,.073,0][skin]):0;
+      if(rock){trunk.rotation.z+=step*.088;trunk.position.x+=step*.043}
+    }
+    arsenal.body(s);
+    station.posture();station.hold();
     const { x: hipX, y: hipY, z: hipZ } = trunk.position;
     const { x: tilt, y: yaw, z: roll } = trunk.rotation;
     hips.position.copy(trunk.position); hips.rotation.y = -.069 * step;
     hips.scale.set(1 + .29 * g, 1 + .065 * g, 1 + .155 * g);
-    const rookie=newPath&&!skin?1-g:0;
-    const bodyWidth = 1 + .391 * g - .145*rookie, height = 1 + .043 * g + .019 * breath + .092 * press;
+    const rookie=!skin?1-g:0;
+    const bodyWidth = 1 + (skin===5?.268:.338) * g - .044*rookie, height = 1 + .043 * g + .019 * breath + .092 * press;
     body.scale.set(bodyWidth, height, 1 + .254 * g + .038 * effort + .012 * breath);
-    champ.scale.set(1 + .285 * g, 1, 1 + .188 * g); champ.visible = rank > 0;
-
     neck.position.set(0, (squatting ? .626 : .611) + .022 * g + .011 * breath - .029 * lose - .027 * press,
       (squatting ? .089 : 0) - .072 * press + .013 * lift);
     neck.rotation.set(-.127 - tilt * .68 - .096 * press + .056 * squat + .276 * lose
       - .116 * celebrate + .011 * sway, -.77 * yaw + .034 * sway, -.52 * roll + .015 * breath, 'YXZ');
-    const headSize = newPath?1/(1+.191*g):1 + .026 * g;
-    head.scale.setScalar(headSize);head.position.y=.236*headSize;
-    tails.rotation.set(.15 * sin(tt * 5.2) + .175 * bounce, .11 * sway - lead * .39 * pace,
-      lead * (.079 * sin(tt * 5.9) - .17 * bounce + .065 * lift));
+    const headSize = (skin===5?.92:1)/(1+.158*g);
+    head.scale.setScalar(headSize);head.position.y=(skin===0?.241:skin===5?.184:.216)*headSize;
+    if(skin===7||skin===8)neck.position.z+=.039;
+    if(skin===5||skin===1)neck.position.z+=free?.082:.021;
+    visorPivot.visible=skin===4;
+    if(visorPivot.visible){
+      const open=ascend?1-between(ascend,.621,.846):s.visorOpen?1:0;
+      visorPivot.rotation.x=-1.291*open;
+      visorPivot.position.z=.036+.057*sin(PI*open);
+    }
     const blink = (tt + .75) % 3.97;
     const openness = 1 - .952 * pulse(blink, 0, .055, .092, .166);
-    gaze.scale.y = openness * (1 - .136 * effort - .34 * lose);
-    const expression = lose ? 2 : win || reborn || (id && effort < .75) ? 1 : 0;
-    for (let j = 0; j < faces.length; j++) faces[j].visible = expression === j;
+    gaze.scale.y = ([1,3,8].includes(skin)?1:openness)*(1-.105*effort-.34*lose);
+    gaze.scale.x=skin===1&&ascend?.01+.99*between(ascend,.562,.707):1;
+    const expression = lose ? 2 : win || reborn ? 1 : 0;
+    for (let j = 0; j < faces.length; j++) faces[j].visible = expression === j && ![1,3,8].includes(skin);
     const mouth = faces[expression];
     mouth.scale.y = 1 + .083 * celebrate - .105 * effort;
     mouth.position.y = .124 * (mouth.scale.y - 1);
-    for (let j = 0; j < 3; j++) {
-      medals[j].visible = rank > j;
-      medals[j].position.set((j - .5 * (min(rank, 3) - 1)) * .076, .164, 0);
-    }
-
-    const spread = .378 + .144 * g-.045*rookie;
-    const shoulderY = .431 * height + .075 * press - .038 * lose + .019 * effort-.05*slouch;
+    const spread = [.391,.377,.409,.371,.401,.478,.363,.426,.448][skin]+.148*g;
+    const shoulderY = .431 * height + .075 * press - .038 * lose + .019 * effort-.05*slouch-(skin===8&&free?.052:0);
     const barX = .561 + .135 * g, barY = pressing ? .427 + 1.017 * press + .053 * g : .479 + .017 * g;
     const barZ = pressing ? .329 + .049 * g + .102 * sin(PI * press)
       - .323 * between(press, .797, 1) : -.154 - .030 * g;
     bar.visible = pressing || squatting;
     if (bar.visible) {
       bar.position.set(0, barY, barZ); bar.scale.set(1 + .233 * g, 1 + .075 * g, 1 + .075 * g);
-      const sag=(newPath?.006+.005*tier+.018*effort+abs(strain):0);
+      const sag=.006+.005*tier+.018*effort+abs(strain);
       if(abs(bentBy-sag)>.0005){
         const attr=bar.geometry.attributes.position;
         for(let i=0;i<steelBend.length;i++)attr.array[i*3+1]=steelShape[i*3+1]-steelBend[i]*sag;
@@ -684,7 +496,9 @@ export function createAthlete(id) {
       }
     }
     impact.visible = false;
-    aura.visible = !reduced && s.aura!==false && (reborn||ascend) && rise > .01&&!finale;
+    // Three culls on strict false. Leaving this at numeric 0 draws the
+    // celebration flash around the shoes even on the first frame.
+    aura.visible = !reduced && s.aura!==false && (reborn||ascend>0) && rise > .01&&!finale;
     if (aura.visible) {
       aura.position.set(0, 1.122 + hop, -.17); aura.rotation.set(-.2, -rig.rotation.y, .64 * phase, 'YXZ');
       aura.scale.setScalar(.71 + phase * .94); glint.opacity = min(1, 1.5 * rise);
@@ -692,8 +506,6 @@ export function createAthlete(id) {
 
     for (const leg of limbs) {
       const side = leg.s;
-      leg.brow.position.set(side * .128, .057 - .013 * effort + .015 * celebrate + .007 * lose, 0);
-      leg.brow.rotation.z = side * (.399 + .071 * effort - .169 * celebrate - .746 * lose);
       const cycle = (stride + (side < 0 ? .5 : 0)) % 1;
       const drive = step * side;
       const ground = clamp(cycle / contact), flight = clamp((cycle - contact) / (1 - contact));
@@ -703,22 +515,25 @@ export function createAthlete(id) {
       const footAngle = pace * (flight > 0
         ? lerp(toe, heel, ease(flight)) + (running ? .391 : .165) * sin(TAU * flight)
         : heel * (1 - between(ground, 0, .158)) + toe * between(ground, .779, 1));
-      const footScale = newPath?1/(1+.173*g):1 + .155 * g;
-      const edge = footAngle > 0 ? .2615 : -.1535;
+      const footScale = 1/(1+.047*g);
+      const edge = footAngle > 0 ? (skin?.2615:.1935) : -.1535;
       const soleY = (ANKLE * cos(footAngle) + edge * sin(footAngle)
         - .018 * (cos(footAngle) + abs(sin(footAngle)) - 1)) * footScale;
       const footZ = moving ? (running ? .304 : .229) * travel * pace
         + (ANKLE * sin(footAngle) + edge * (1 - cos(footAngle))) * footScale
         : boxing ? -.106 * lead * side : .023 * side * lead;
       leg.ankle.set(side * (.184 + .06 * g + (squatting ? .065 : boxing ? .043 : 0)
-        +.069*pull+.042*landing-.022*slouch),
+        +.069*pull+.042*landing-.022*slouch
+        +(free&&!moving?([-.036,.125,.02,.077,.034,.101,-.017,.072,-.011][skin]):0)
+        +(planted&&level>=1?.027:0)),
         soleY + hop + (1-airborne)*air * (running ? .163 : .061) * pace+airborne*(side===lead?.173:.081),
-        footZ*(1-airborne)+side*lead*airborne*.163-.107*pull+side*.086*tug);
+        footZ*(1-airborne)+side*lead*airborne*.163+(planted?side*[-.023,.113,.048,.118,.053,.05,.083,.086,.038][skin]:0)-.107*pull+side*.086*tug);
       leg.foot.position.copy(leg.ankle);
       leg.foot.rotation.set(footAngle+.257*airborne, side * (moving ? .036 : .139 + .154 * squat), 0, 'YXZ');
-      leg.foot.scale.setScalar(footScale);
+      leg.foot.scale.setScalar(footScale);station.foot(leg);
       leg.hip.set(hipX + side * (.151 + .047 * g), hipY, hipZ + .013 * drive);
-      bend(leg.hip, leg.ankle, THIGH, CALF, side * (.15 + .24 * squat), 0, 1);
+      const rookieStand=planted&&!skin&&!attacking&&level===0;
+      bend(leg.hip, leg.ankle, THIGH-(rookieStand?.03:0), CALF-(rookieStand?.032:0), side * (.15 + .24 * squat), 0, 1);
       segment(leg.thigh, leg.hip, joint, THIGH, 1 + .277 * g);
       segment(leg.calf, joint, leg.ankle, CALF, 1 + .191 * g);
 
@@ -773,9 +588,25 @@ export function createAthlete(id) {
         reachX = spread + .014; reachY = .095; reachZ = .251; px = 1; py = -.334; pz = -.414;
       }
       if(!bar.visible&&!weighted&&!boxing&&!duel){
-        if(skin>=7&&side===1&&!moving&&!win&&!lose&&!reborn){
-          reachX+=.064;reachY+=.115;reachZ+=.236;
+        if(planted){
+          const right=side>0;
+          reachX=spread+[.018,.127,.081,.146,.119,.162,.062,.105,.093][skin]+.069*g;
+          reachY=[-.134,.121,.129,.054,-.031,-.072,.231,.065,.028][skin]+.014*sway*side;
+          reachZ=[.028,.271,.261,.266,.091,.203,.341,.293,.177][skin]+.014*breath;
+          if(skin===1){reachX+=right?.116:0;reachY+=right?.17:-.157;reachZ+=right?.127:.041}
+          if(skin===2&&!right){reachX-=.116;reachY+=.179;reachZ+=.123}
+          if(skin===3){cant=-.57*side;reachZ+=right?.079:-.061;reachY+=right?-.036:.087}
+          if(skin===4){cant=.27*side;reachZ-=.07}
+          if(skin===5){px=.66;reachY+=right?.136:0;reachZ+=right?.126:.04}
+          if(skin===6){reachY+=right?.103:-.086;reachZ+=right?.036:-.011;cant=.35*side}
+          if(skin===7){reachY+=right?.091:-.094;reachZ+=right?.061:-.177}
+          if(skin===8){reachY+=right?.219+.04*sway:0;reachZ+=right?.247:0;cant=right?.537:-.28;angle=right?-.74:0}
+          if(level>=1) {reachX+=.035;reachY+=.038;reachZ+=.027}
+          if(level>=2) {twist=-.346*side;angle-=.163}
         }
+        if(moving&&skin===5){reachX+=.084;reachY-=.023;reachZ*=.84}
+        if(moving&&skin===8){reachY=.063-.038*drive;reachX+=.046;reachZ=.201-.129*drive}
+
         if(airborne>0){
           reachX=lerp(reachX,spread+.361,airborne);
           reachY=lerp(reachY,side===lead?.673:.322,airborne);
@@ -784,17 +615,31 @@ export function createAthlete(id) {
         if(ability>0){
           let x=spread+.206,y=.461,z=.446;
           if(skin===1||skin===2){
-            x=side>0?.29:spread+.086;y=side>0?.576:.083;z=side>0?.691:.146;
+            const release=skin===2?side<0:side>0;
+            x=release?.29:spread+.086;y=release?.576:.083;z=release?.691:.146;
+            if(skin===1&&release){x+=.162*sin(PI*cast);y+=.279*sin(PI*cast);z-=.113*sin(PI*cast)}
           }else if(skin===3){
             x=spread+.414;y=.52;z=.153;cant=-.61*side*ability;
           }else if(skin===4){
             x=spread+.117;y=-.127;z=-.237;
-          }else if(skin===5||skin>=7){
+          }else if(skin===8){
+            x=spread+(side>0?.122:.021);y=side>0?.554+.07*sin(TAU*cast):.043;
+            z=side>0?.59:.2;cant=side>0?.145:-.151;angle=side>0?-2.83:0;
+          }else if(skin===5||skin===7){
             const drop=between(cast,.316,.558);
             x=side>0?spread+.099:spread+.159;
             y=side>0?.963-.637*drop:.228;z=side>0?.137+.536*drop:.123;
             px=.75;pz=-.147;
-          }else if(skin===6){x=spread+.103;y=.481+side*.114;z=.493;}
+            if(skin===7&&side>0)x+=.146;
+            if(skin===5&&side>0){
+              const toss=pulse(cast,.21,.458,.54,.814);
+              x=spread+.021;y=-.167+.779*toss;z=.251+.39*toss;
+            }
+          }else if(skin===6){
+            const runeAngle=TAU*cast*side;
+            x=spread+.047+.169*cos(runeAngle);
+            y=.421+side*.114+.117*sin(runeAngle);z=.434+.056*cos(runeAngle);
+          }
           reachX=lerp(reachX,x,ability);reachY=lerp(reachY,y,ability);reachZ=lerp(reachZ,z,ability);
         }
         if(ascend&&form===5){
@@ -812,6 +657,8 @@ export function createAthlete(id) {
         }
       }
       target.set(reachX * side, reachY, reachZ);
+      arsenal.aim(side,target,spread);
+      station.aim(leg);
       if(slam&&side>0){
         inverse.copy(trunk.quaternion).invert();
         grasp.set(.451,.539*(1+.118*g),.608).sub(trunk.position).applyQuaternion(inverse);
@@ -824,26 +671,32 @@ export function createAthlete(id) {
         target.lerp(grasp,tug);px=.825;py=-.883;pz=-.091;
       }
       // A soft reach transition for free hands. Shared bars always lock immediately.
-      if (!bar.visible && !weighted && !boxing && !moving && !win && !reborn && !pull&&!ascend&&!cast&&!jump&&dt > 0 && lastAction)
+      if (!station.enabled && !bar.visible && !weighted && !boxing && !moving && !win && !reborn && !pull&&!ascend&&!cast&&!jump&&!attacking&&dt > 0 && lastAction)
         target.lerp(hand.position, Math.exp(-min(dt, .102) * 21));
-      bend(origin, target, HUMERUS + .019 * g, ULNA + .026 * g, side * px, py, pz);
+      bend(origin, target, HUMERUS + .019 * g-(rookieStand?.047:0), ULNA + .026 * g-(rookieStand?.05:0), side * px, py, pz);
       const flex = weighted ? lift : pressing ? 1 - .5 * lift : effort;
-      const breadth = 1 + .536 * g + .083 * flex-.151*rookie;
+      const breadth = 1 + .442 * g + .083 * flex-.021*rookie;
       segment(leg.arm, origin, joint, HUMERUS, breadth, breadth + .089 * flex);
-      segment(leg.forearm, joint, target, ULNA, 1 + .356 * g + .046 * flex-.147*rookie);
+      segment(leg.forearm, joint, target, ULNA, 1 + .324 * g + .046 * flex-.029*rookie);
       glove.visible = boxing; hand.visible = !boxing; weight.visible = weighted;
       hand.position.copy(target); hand.rotation.set(angle, twist, cant, 'YXZ');
-      hand.scale.setScalar(1 + .259 * g);
+      hand.scale.setScalar((1+.233*g)*(skin===5&&!weighted&&!bar.visible?1.55:1)*(planted&&level>=2?1.086:1));
+      hand.geometry=(free||skin===8&&ascend&&side<0)&&!s.tread&&!(attacking&&!cast&&(s.weapon===0||s.weapon===8||s.weapon===15))?leg.open:leg.closed;
+      if(skin===1&&(cast||attacking)&&side>0)hand.rotation.x-=1.29*(cast?ability:attacking);
+      if(skin===4&&cast)hand.rotation.x-=ability*1.124;
+      if(skin===8&&ascend&&side<0)hand.rotation.x-=2.486*shift;
+
       if (weighted) {
         weight.position.copy(target); weight.rotation.set(angle, twist, cant, 'YXZ');
         weight.scale.setScalar(1 + .15 * g + (duel ? .227 : 0));
       }
     }
-    wardrobe.pose(s, t, dt, g, effort);
+    arsenal.draw(s,t,g,slam);
+    wardrobe.pose(s,t,dt,g,effort,stride,pace,attacking,cast,airborne,settle);
     lastPhase = phase; lastAction = action;
   }
   function dispose() {
-    wardrobe.dispose();
+    station.dispose();arsenal.dispose();wardrobe.dispose();
     root.removeFromParent();
     for (const g of owned) g.dispose();
     owned.clear(); cloth.dispose(); metal.dispose(); glint.dispose();

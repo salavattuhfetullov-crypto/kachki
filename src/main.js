@@ -1,5 +1,9 @@
 const kPage=window.kachkiPage||window;
 import {Party as Room,createCode} from './party.js';
+import {CloudParty} from './cloud-party.js';
+import {cloud} from './cloud.js';
+import {Campaign} from './campaign.js';
+import {archiveLegacy,clean,primary,write} from './rules.js';
 import {pack,unpack,titanEvent,titanValue} from './sync.js';
 import {Journey} from './journey.js';
 import {arena} from './arena.js';
@@ -12,7 +16,7 @@ import {pref,sfx,unlockSound,playMusic} from './sound.js';
 import {celebrations} from './celebrate.js';
 
 const raf=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-const modes=['solo','host','join','local'];
+const modes=['solo','host','join','local','world'];
 const ids=[0,1];
 const vecFor=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowUp','ArrowDown','ArrowRight']);
 class Game {
@@ -21,7 +25,8 @@ class Game {
     this.hold=[null,null,null];this.keys=new Set();this.stickX=this.stickY=0;this.runId=0;this.lastSave=0;
     this.fx=celebrations(by('fx'));
     initDuel(this);
-    this.story=new Journey(this);this.ui=new View(this);
+    archiveLegacy();this.story=new Journey(this);this.campaign=new Campaign(this);this.ui=new View(this);
+    this.campaign.init();
     this.listen();
     this.hash();
     installRelicReplay(this);
@@ -30,18 +35,20 @@ class Game {
   get other(){return this.players[this.partner]}
   get partner(){return this.me?0:this.online&&!this.activeIds?.includes(1)&&this.activeIds?.includes(2)?2:1}
   visible(p){return p.id===this.me||(!this.online?p.id===1:this.seen&&this.activeIds?.includes(p.id))}
-  get link(){return kPage.location.origin+kPage.location.pathname.replace(/index\.html$/,'')+'#'+this.code}
+  get link(){return (kPage.location.protocol==='file:'?'https://salavattuhfetullov-crypto.github.io/kachki/':kPage.location.origin+kPage.location.pathname.replace(/index\.html$/,''))+'#'+(this.persistent?'world=':'')+this.code}
   get paused(){return this.ui.page&&!this.online&&!this.fight}
   hash(){
     if(this.mode!=='home')return;
     const k=kPage.location.hash.slice(1).toUpperCase();
-    if(validCode(k))this.ui.open('join',k);
+    if(/^WORLD=[A-Z0-9]{6,12}$/.test(k))this.campaign.social('enter',null,k.slice(6));
+    else if(validCode(k))this.ui.open('join',k);
   }
   clearHash(){
     try{if(kPage.location.hash)kPage.history.replaceState(null,'',kPage.location.pathname+kPage.location.search)}catch{}
   }
   save(p){
     if(!p?.key)return;
+    if(this.persistent)return this.campaign.queue(p);
     const ok=storePlayer(p);if(!ok&&!this.saveFailed){this.saveFailed=true;this.ui.toast('Не удаётся сохранить прогресс в браузере')}
   }
   saveAll(){if(this.mode!=='home'){this.save(this.mine);if(this.both)this.save(this.other)}}
@@ -49,10 +56,12 @@ class Game {
     if(!modes.includes(mode)||this.ui.page==='loading')return;
     if(this.mode!=='home')this.leave();
     const id=++this.runId;this.clearHash();
-    this.me=mode==='join'?1:0;this.both=mode==='local';this.online=mode==='host'||mode==='join';
+    this.persistent=mode==='world';
+    if(this.persistent&&(!cloud.authenticated||!cloud.currentWorld||!cloud.profile)){this.ui.toast('Сначала войди в мир');return}
+    this.me=this.persistent?(cloud.currentWorld.seat||0):mode==='join'?1:0;this.both=mode==='local';this.online=this.persistent||mode==='host'||mode==='join';
     this.seen=!this.online;this.mode=mode;this.ui.pid=this.me;
-    this.activeIds=[this.me];this.players=(this.online?[0,1,2]:ids).map(i=>i===this.me?player(i):this.both?player(i,'second'):player(i,null,{}));
-    for(const p of this.players){p.x=p.id===2?0:p.id?1.22:-1.22;p.z=p.id===2?3.7:2.4;p.intent=false}
+    this.activeIds=[this.me];this.players=(this.online?[0,1,2]:ids).map(i=>i===this.me?(this.persistent?player(i,'cloud.'+cloud.user.id+'.'+cloud.slot,structuredCopy(cloud.profile)):player(i)):this.both?player(i,'second'):player(i,null,{}));
+    for(const p of this.players){p.x=this.mode==='solo'?(p.id?-3:0):[-1.28,1.28,0][p.id];p.z=p.id===2?6.6:5;p.yaw=Math.PI;p.intent=false;p.intro=true}
     if(mode==='solo'){
       const bot=this.other;
       bot.power=Math.round(this.mine.power*.8);bot.tier=this.mine.tier;
@@ -67,7 +76,7 @@ class Game {
       if(!window.isSecureContext||!globalThis.crypto?.subtle||!window.WebSocket){
         this.leave();this.ui.toast('Открой ссылку на игру по HTTPS в Safari или Chrome',5000);return;
       }
-      this.code=code||createCode();
+      this.code=this.persistent?(cloud.currentWorld.code||code):code||createCode();
     }
     this.ui.show('loading','Готовим зал','<div class="load"><i></i></div>','loadingSheet',true);
     unlockSound();
@@ -85,7 +94,7 @@ class Game {
         catch(error){console.warn('3D is unavailable',error.message)}}
         if(!this.world){
           const fresh=el.cloneNode(false);el.replaceWith(fresh);
-          const fallback=await import('./fallback.js');
+          const fallback=await import('./flat-arena.js');
           this.world=await fallback.arena2D(fresh);
           if(!lite)this.autoLite=true;
         }
@@ -93,17 +102,17 @@ class Game {
       }
       if(id!==this.runId)return;
       by('home').hidden=true;by('field').hidden=false;by('gui').hidden=false;by('tags').hidden=false;
-      this.story.start();this.world.reset();this.hud=new Hud(this);
+      this.story.start();this.campaign.start();this.world.reset();this.hud=new Hud(this);
       try{this.world.render(this,0,.016,.016)}
       catch(firstFrame){
         if(this.world.mode!=='3D')throw firstFrame;
         const fresh=by('world').cloneNode(false);
         try{this.world.dispose()}catch{}
         by('world').replaceWith(fresh);
-        this.world=await (await import('./fallback.js')).arena2D(fresh);
+        this.world=await (await import('./flat-arena.js')).arena2D(fresh);
         if(id!==this.runId)return;
         this.bindWorld();this.autoLite=true;
-        this.world.render(this,0,.016,.016)
+        this.campaign.rebind();this.world.render(this,0,.016,.016)
       }
       this.hud.labels();
     }catch(error){
@@ -111,30 +120,31 @@ class Game {
     }
     this.ui.close();playMusic(true);
     if(this.online){
-      this.ui.open('room');
-      const room=this.net=new Room({
+      if(!this.persistent)this.ui.open('room');
+      const Transport=this.persistent?CloudParty:Room;
+      const room=this.net=new Transport({
         onStatus:(s,d)=>{if(this.runId===id)this.netStatus(s,d)},
         onSeat:i=>{
           if(this.runId!==id||this.me===i)return;
           const old=this.me;
           [this.players[i],this.players[old]]=[this.players[old],this.players[i]];
           this.players[old].id=old;this.players[i].id=i;
-          this.me=this.ui.pid=i;this.mine.x=0;this.mine.z=3.65;this.activeIds=[i];
+          this.me=this.ui.pid=i;if(!this.persistent){this.mine.x=0;this.mine.z=6.6}this.activeIds=[i];
           this.hud.remove();this.hud=new Hud(this);this.world.reset();
         },
         onPlayers:ids=>{
           if(this.runId!==id)return;
           const before=this.activeIds;
           this.activeIds=ids;this.requestSync();
-          if(this.fight&&!ids.includes(1))this.stopDuel(false);
-          if(this.pending&&!ids.includes(1))this.cancelInvite(false);
+          if(this.fight&&!ids.includes(this.me===1?0:1))this.stopDuel(false);
+          if(this.pending&&!ids.includes(this.me===1?0:1))this.cancelInvite(false);
           for(const p of this.players)if(!ids.includes(p.id)){p.rx=null;p.streak=0}
           if(ids.length===3&&before.length<3)this.ui.toast('Все трое в зале!');
           this.ui.status();
         },
         onMessage:(m,from)=>{if(this.runId===id)this.message(m,from)}
       });
-      room.start(this.code,mode==='host').catch(()=>{if(this.runId===id)this.netStatus('error')});
+      room.start(this.persistent?cloud.currentWorld.id:this.code,mode==='host').catch(()=>{if(this.runId===id)this.netStatus('error')});
     }else{
       sfx('coin',1.12,.8);
       if(this.both)this.ui.toast('Синий — WASD и пробел. Рыжий — стрелки и Enter',4250)
@@ -152,12 +162,12 @@ class Game {
     this.frameRequest=requestAnimationFrame(frame);
   }
   leave(){
-    this.story.stop();++this.runId;cancelAnimationFrame(this.frameRequest);this.saveAll();
+    this.story.stop();cancelAnimationFrame(this.frameRequest);this.saveAll();this.campaign.stop();++this.runId;
     this.cancelInvite();
     if(this.fight)this.stopDuel();
     this.net?.close();this.net=null;this.code='';
     this.clearHash();this.hud?.remove();this.hud=null;
-    this.mode='home';this.me=0;this.both=false;this.online=false;this.seen=false;
+    this.mode='home';this.me=0;this.both=false;this.online=false;this.seen=false;this.persistent=false;
     this.players=[];this.fx.reset();this.ui.hideToast();this.ui.home();playMusic(false);
   }
   netStatus(s,detail){
@@ -178,7 +188,8 @@ class Game {
       if(this.pending)this.cancelInvite(false);
       if(this.fight&&!this.fight.finished)this.stopDuel(false);
       if(before==='connected'||before==='reconnecting')this.ui.toast('Друг вышел. Код зала по-прежнему у тебя',3000);
-      if(s==='full'||s==='error'||this.ui.page==='room'&&before!=='connecting')this.ui.open('room');
+      if(!this.persistent&&(s==='full'||s==='error'||this.ui.page==='room'&&before!=='connecting'))this.ui.open('room');
+      if(this.persistent&&s==='error')this.ui.toast(this.detail||'Нет подключения к миру');
     }else if(s==='reconnecting'&&before!==s){
       this.ui.toast('Связь прервалась. Подключаемся снова');this.seen=false;
     }
@@ -196,6 +207,7 @@ class Game {
   }
   message(m,from=this.partner){
     if(!this.online||!m||typeof m!=='object')return;
+    if(m.t==='boss'){this.campaign.boss?.receive(m);return}
     if(m.t==='titan'){const n=titanValue(m);if(n!==null)this.story.titans?.receive(n);return}
     if(m.t!=='s'){
       if(this.me<2&&!this.story.busy)this.onDuel(m);else if(m.t==='ask'&&typeof m.id==='string'&&m.id.length<20)this.net?.send({t:'cancel',id:m.id});
@@ -210,13 +222,7 @@ class Game {
     this.receivedAt=this.time;
   }
   go(p,i,auto=false){
-    if(p.key&&!p.intro)this.story.begin(p,true);
-    if(i===4&&p.rebirth>=8&&p.key){this.story.arena(p);return}
-    const z=zones[i];if(!z||this.fight||p.action==='rebirth')return;
-    if(z.id!==4&&p.power<z.cost){this.ui.toast('Нужно ещё '+(z.cost-p.power)+' силы. Выбери доступный тренажёр');return}
-    if(i===4&&p.power<goal(p)){this.ui.pid=p.id;this.ui.open('portal');return}
-    if(p.action!=='walk'&&p.action!=='idle'&&p.zone!==i){p.action='idle';p.duration=0}
-    p.target={x:z.x,z:z.z,id:i,train:i!==4&&auto,portal:i===4};p.auto=auto?1:0;
+    return this.campaign.go(p,i,auto)
   }
   pressed(i){
     const k=this.keys;
@@ -227,19 +233,7 @@ class Game {
     if(this.fight){this.fight.hit(i);return}
     if(this.pending?.role==='got')return;
     const p=this.players[i];if(!p||p.action==='rebirth')return;
-    if(!p.intro&&p.key){this.story.begin(p,false);return}
-    if(p.duration&&Math.abs(p.phase-.36)<.12*(p.buff?.precision||1)&&p.phase<.46)p.precise=true;
-    const zone=nearZone(p);
-    if(zone===4&&!p.target){
-      this.ui.pid=i;this.ui.open('portal');return;
-    }
-    if(p.target?.id!=null&&p.target.id!==4){p.target.train=true;p.auto=1;return}
-    if(zone>=0&&zone!==4&&p.power>=zones[zone].cost){
-      if(!p.duration||p.action==='walk')p.auto=1;
-      else if(p.phase>.65)p.auto=1;
-    }else{
-      this.go(p,bestZone(p),true);
-    }
+    this.campaign.press(p)
   }
   rebirth(p){this.story.portal(p)}
   sendTitan(n){const ev=titanEvent(n);if(ev)this.net?.send(ev)}
@@ -253,7 +247,7 @@ class Game {
     const r=rep(p,p.zone,this.time,this.together);
     if(!r)return;
     if(isBot){if(gear&&p.coins>=gear.price){p.coins-=gear.price;p.tier++}return}
-    this.save(p);
+    this.campaign.reward(p,r);
     const special=p.streak%5===0;
     if(!pref.reduced){
       const v=this.world.project(p.x+(z.id===1?Math.sin(p.yaw)*1.12:0),z.id===1?1.27:1.02,p.z+(z.id===1?Math.cos(p.yaw)*1.12:0));
@@ -262,12 +256,13 @@ class Game {
     this.hud.float(p,r.added);if(special&&!pref.reduced)this.hud.float(p,r.coins,true);
     this.story.reward(p,oldPower,r);
     const prefix=this.both?names[p.id]+' · ':'';
-    if(r.ascend&&p.rebirth<8){this.ui.toast(prefix+'Портал открыт! Можно переродиться');sfx('rise',1.25,.78)}
+    if(r.ascend&&p.rebirth<8){this.ui.toast(prefix+(p.bosses[p.rebirth]===3?'Можно переродиться!':'Сила набрана! Победи босса на трассе'));sfx('rise',1.25,.78)}
     else if(r.unlock){
       this.ui.toast(prefix+'Новый тренажёр — '+zones[bestZone(p)].name,2300);sfx('coin',1.06);
     }else if(gear&&before<gear.price&&p.coins>=gear.price){
       this.ui.toast(prefix+'Хватит на улучшение! Нажми на монеты');sfx('coin');
     }else if(special)sfx('coin',1.13,.53);
+    this.save(p);
   }
   axis(p){
     if(this.mode==='solo'&&p.id===1)return [0,0];
@@ -286,84 +281,16 @@ class Game {
       p.botStage++;p.botDue=this.time+10+Math.random()*5;
       this.go(p,i,true);p.botUntil=p.botDue-1.6;
     }
-    if(p.power>=goal(p)&&p.action==='idle'&&this.time>p.botUntil-.5){
-      ascend(p);p.botDue=this.time+2.6;p.botUntil=0;
-      Object.assign(p,{action:'rebirth',phase:0,elapsed:0,duration:1.88,speed:0,x:0,z:-3.25,yaw:0,auto:0,target:null});
-    }
   }
-  // Walk to an exercise before playing a rep. Credit is given once on physical contact.
-  playerStep(p,dt){
-    const isBot=this.mode==='solo'&&p.id===1;
-    if(isBot)this.bot(p);
-    if(p.key&&(this.story.frozen(p)||this.ui.page&&this.online))return;
-    const other=this.players[p.id?0:this.partner];
-    const [ix,iz]=this.axis(p),manual=Math.hypot(ix,iz)>.11;
-    const held=isBot?this.time<p.botUntil:this.pressed(p.id);
-    if(manual&&p.action!=='rebirth'){
-      p.target=null;p.auto=0;p.duration=0;
-    }
-    if(p.streak&&this.time-p.lastRep>1.6){
-      if(p.buff?.save&&this.time>=(p.saveAt||0)){p.lastRep=this.time;p.saveAt=this.time+30;this.ui.toast('Дракон сохранил серию!')}
-      else p.streak=0
-    }
-    if(p.duration){
-      p.elapsed+=dt;
-      const last=p.phase,reb=p.action==='rebirth';
-      p.phase=Math.min(p.elapsed/p.duration,1);
-      if(!reb&&last<.46&&p.phase>=.46)this.earn(p);
-      if(p.phase<1)return;
-      p.duration=0;p.elapsed=0;p.phase=0;p.action='idle';
-      if(reb){p.z=-1.05;return}
-    }
-    let dx=ix,dz=iz,go=manual;
-    if(!manual&&!p.target&&(held||p.auto)){
-      const here=nearZone(p);
-      let i=here>=0&&here<4&&p.power>=zones[here].cost?here:bestZone(p);
-      this.go(p,i,true);
-    }
-    if(!manual&&p.target){
-      const tg=p.target;
-      let tx=tg.x,tz=tg.z;
-      const sharing=this.seen&&tg.id!=null&&(nearZone(other)===tg.id||other.target?.id===tg.id&&Number.isInteger(tg.id));
-      if(this.online&&this.activeIds.length===3&&tg.id!=null)tx+=[-1.26,1.26,0][p.id];
-      else if(sharing)tx+=p.id?1.01:-1.01;
-      const ax=tx-p.x,az=tz-p.z,dist=Math.hypot(ax,az);
-      if(dist<Math.max(.09,dt*4.85)){
-        p.x=tx;p.z=tz;p.target=null;p.speed=0;
-        if(tg.portal){
-          p.auto=0;p.action='idle';p.yaw=0;
-          if(!isBot){this.ui.pid=p.id;this.ui.open('portal')}return
-        }
-        if(tg.id!=null&&(tg.train||held)&&p.power>=zones[tg.id].cost){
-          const q=zones[tg.id];
-          p.zone=q.id;p.action=q.action;p.phase=0;p.duration=q.duration;p.auto=0;p.elapsed=0;
-          p.yaw=q.id===1?(sharing?(p.id?1.07:-1.07):1.09):p.id?-.09:.09;
-          return;
-        }
-      }else{
-        dx=ax/dist;dz=az/dist;go=true;
-      }
-    }
-    if(go){
-      const stride=4.98*(manual?.98:1.06);
-      p.x=clamp(p.x+dx*stride*dt,-7.55,7.55);
-      p.z=clamp(p.z+dz*stride*dt,-5.4,5.4);
-      p.speed=Math.min(1,Math.hypot(dx,dz));p.action=p.speed>.78?'run':'walk';
-      p.yaw+=angular(p.yaw,Math.atan2(dx,dz))*(1-Math.exp(-dt*17));
-      if(Math.abs(p.yaw)>Math.PI)p.yaw=angular(0,p.yaw);
-    }else{
-      p.action='idle';p.speed=0;p.yaw+=angular(p.yaw,p.key&&!p.intro?Math.atan2(-p.x,-p.z):p.id?-.10:.1)*(1-Math.exp(-dt*8));
-      if(Math.abs(p.yaw)>Math.PI)p.yaw=angular(0,p.yaw);
-    }
-  }
+  playerStep(p,dt){this.campaign.step(p,dt)}
   async reduceLoad(emergency=false){
     if(this.switching||this.world?.mode!=='3D')return;
     this.switching=true;const id=this.runId;
     try{
       const fresh=by('world').cloneNode(false);
-      const lite=await (await import('./fallback.js')).arena2D(fresh);
+      const lite=await (await import('./flat-arena.js')).arena2D(fresh);
       if(this.runId!==id||emergency===true&&!this.world.needsFallback?.()||!emergency&&pref.quality!=='auto'){lite.dispose();return}
-      try{this.world.dispose()}catch{}by('world').replaceWith(fresh);this.world=lite;this.bindWorld();this.autoLite=true;
+      try{this.world.dispose()}catch{}by('world').replaceWith(fresh);this.world=lite;this.bindWorld();this.autoLite=true;this.campaign.rebind();
       this.ui.toast('Включён лёгкий режим. Вернуть 3D можно в настройках.',3650);
     }catch{this.noLite=true}
     finally{this.switching=false}
@@ -374,7 +301,7 @@ class Game {
       if(mine)this.ui.toast('Друг не успел ответить. Можно вызвать снова');
     }
     if(!this.paused){
-      this.time+=dt;this.story.tick(dt);
+      this.time+=dt;this.story.tick(dt,Math.min(.5,realDt));this.campaign.tick(dt);
       if(this.fight){
         this.fight.tick(dt);this.fight?.pose(dt);
       }else{
@@ -394,7 +321,7 @@ class Game {
     if((!this.story.modal||stamp-this.lastPaint>600)&&(!this.ui.page||(!this.paused&&stamp-this.lastPaint>335)||stamp-this.lastPaint>1800)){
       try{this.world.render(this,this.time,dt,realDt)}catch(e){
         if(this.world.mode!=='3D')throw e;
-        this.reduceLoad('renderError');return
+        console.error('Ошибка рендера',e);this.reduceLoad('renderError');return
       }
       if(this.world.needsFallback?.()&&!this.noLite)this.reduceLoad(true);
       if(this.world.mode==='3D'&&pref.quality==='auto'&&!this.ui.page&&!this.switching&&!this.noLite){
@@ -402,7 +329,7 @@ class Game {
         if(!x.tick||stamp-x.tick>2000){x.frames=0;x.spent=0}
         else {x.frames++;x.spent+=stamp-x.tick}
         x.tick=stamp;
-        if((x.frames>=10&&x.spent/x.frames>225)||(x.frames>=48&&x.spent/x.frames>96))this.reduceLoad();
+        if((x.frames>=8&&x.spent/x.frames>92)||(x.frames>=40&&x.spent/x.frames>41))this.world.lower?.();
         if(x.frames>=78){x.frames=0;x.spent=0}
       }
       this.lastPaint=stamp;
@@ -415,29 +342,31 @@ class Game {
     for(const p of this.players){p.auto=0;p.target=null}
   }
   bindWorld(){
-    const el=by('world');let start=null;
+    const el=by('world');let start=null,pinch=0,zoom=1;const digits=new Map();
+    const span=()=>{const [a,b]=digits.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0};
+    el.addEventListener('wheel',e=>{if(!this.story.busy&&!this.fight){this.campaign.zoom=clamp(this.campaign.zoom*Math.exp(e.deltaY*.001),.5,1.6);e.preventDefault()}},{passive:false});
     el.addEventListener('pointerdown',e=>{
-      if(e.button!==0||this.ui.page||this.fight||this.mode==='home')return;
+      if(e.button!==0||this.ui.page||this.story.busy||this.fight||this.mode==='home')return;
+      digits.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(digits.size>1){pinch=span();zoom=this.campaign.zoom;start=null;return}
       start={id:e.pointerId,x:e.clientX,y:e.clientY,angle:this.story.angle,elevation:this.story.elevation};
       try{el.setPointerCapture(e.pointerId)}catch{}
     });
-    el.addEventListener('pointercancel',()=>start=null);
+    el.addEventListener('pointercancel',e=>{digits.delete(e.pointerId);start=null});
     el.addEventListener('pointermove',e=>{
+      if(digits.has(e.pointerId))digits.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(digits.size===2&&pinch>0){this.campaign.zoom=clamp(zoom*pinch/Math.max(1,span()),.5,1.6);return}
       if(!start||e.pointerId!==start.id||this.fight||this.story.busy||this.both)return;
       if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>10){
-        this.story.angle=start.angle-(e.clientX-start.x)*.009;
+        start.moved=true;this.story.angle=start.angle-(e.clientX-start.x)*.009;
         this.story.elevation=clamp(start.elevation+(e.clientY-start.y)*.012,-1.7,4.2);
       }
     });
     el.addEventListener('pointerup',e=>{
-      if(!start||e.pointerId!==start.id||this.ui.page||this.fight||this.mode==='home')return;
-      const s=start;start=null;if(Math.hypot(e.clientX-s.x,e.clientY-s.y)>18||this.mine.action==='rebirth')return;
-      const pt=this.world.locate(e.clientX,e.clientY);
-      if(!pt)return;
-      if(this.story.pick(pt))return;
-      const i=nearZone(pt);
-      if(i>=0){this.go(this.mine,i,i!==4);return}
-      this.mine.target=pt;this.mine.auto=0;
+      digits.delete(e.pointerId);
+      if(!start||e.pointerId!==start.id||this.ui.page||this.fight||this.mode==='home'||this.story.busy)return;
+      const s=start;start=null;if(s.moved||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||this.mine.action==='rebirth')return;
+      this.campaign.tap(this.world.locate(e.clientX,e.clientY));
     });
   }
   listen(){
@@ -486,7 +415,10 @@ class Game {
       if(!this.fight&&!e.repeat){
         if(k==='KeyJ'||k==='ShiftLeft'||k==='ShiftRight'){this.story.jump(this.both&&k==='ShiftRight'?this.other:this.mine);return}
         if(k==='KeyE'){this.story.skill(this.mine);return}
-        if(k==='KeyR'){this.story.angle=this.story.elevation=0;return}
+        if(k==='KeyR'){this.story.angle=this.story.elevation=0;this.campaign.zoom=1;return}
+        if(k==='KeyQ'){this.campaign.dash(this.mine);return}
+        if(k==='KeyM'){this.campaign.atlas();return}
+        if(k==='KeyF'){this.campaign.attack(this.mine,true);return}
       }
       if(k!=='Enter'&&k!=='Space'&&!vecFor.has(k))return;
       if(e.target.matches('button:focus-visible')&&(k==='Enter'||k==='Space')&&!this.fight&&!e.repeat&&this.lastWasTab)return;
@@ -501,4 +433,5 @@ class Game {
     document.addEventListener('click',e=>{if(e.target.closest('[data-do="reload"]'))kPage.location.reload()});
   }
 }
+function structuredCopy(x){return JSON.parse(JSON.stringify(x))}
 new Game();

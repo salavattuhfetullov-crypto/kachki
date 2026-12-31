@@ -13,7 +13,10 @@ export const content=(id,val)=>{const a=by(id);if(a&&a.dataset.version!==val){a.
 export const button=(act,caption,theme='azure',icon='',x='')=>`<button type="button" class="btn ${theme}" data-do="${act}" ${x}>${icon?ic(icon):''}${caption}</button>`;
 export const square=(act,icon,label,extra='')=>`<button type="button" class="square ${extra}" data-do="${act}" title="${label}" aria-label="${label}">${ic(icon,22)}</button>`;
 const list=(key,str,tail='')=>`<li>${typeof key==='string'?(key[0]===':'?ic(key.slice(1),25):loot(key,36)):''}<div><b>${str}</b><p>${tail}</p></div></li>`;
-const readMain=()=>({...clean(read('main')),key:'main'});
+import {primary,chapter,worlds,gain} from './rules.js'
+import {audioPause} from './sound.js'
+import {cloud} from './cloud.js'
+const readMain=()=>({...clean(read(primary())),key:primary()});
 const it=(act,i)=>`data-do="${act}" data-n="${i}"`;
 export const cVal=s=>String(s??'').replace(/[<>"'&]/g,k=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[k]));
 const noteSave='Прогресс сохраняется в этом браузере.';
@@ -71,6 +74,7 @@ export class View{
      <div class="topbar">
        <button class="badgebox" aria-label="Мой прогресс" data-do="profile">${loot('trophy',35)}<span><b>${rank(p)}</b><small>${p.rebirth?'Перерождений '+fmt(p.rebirth):'Сила '+fmt(p.power)}</small></span></button>
        <div class="spacer"></div>
+       <button class="mailV3" data-do="inbox">${ic('users',19)} Входящие</button>
        <button id="relicPreview" type="button" class="square" title="Подъём молота" aria-label="Смотреть подъём молота"><svg width="25" height="25" viewBox="0 0 24 24" fill="#ffda54" stroke="#fff4b6" stroke-linejoin="round"><path d="M12 2l10 10-4 4L8 6zM12 11 3 20l1 2 2-1 8-8z"/><path d="M4 3v5M1.5 5.5h5M19 18v4M17 20h4" fill="none" stroke="#8ffbff" stroke-width="1.7"/></svg></button>
        ${square('mute',pref.sound||pref.music?'sound':'off','Выключить звук')}
        ${square('settings','gear','Настройки')}
@@ -80,14 +84,15 @@ export class View{
        <div class="strap"><b>ПУТЬ ВОСЬМИ РУН</b></div>
        <i class="spark one">${ic('spark')}</i><i class="spark two">${ic('spark')}</i>
      </div>
-     <div class="menuStack">
-       ${button('create','Создать зал · 1–3','gold','add')}
-       ${button('join','Войти по коду','azure','enter')}
-       ${button('solo','Играть одному','slate','play')}
+     <div class="menuStack homeV3">
+      ${button('solo',p.reps||p.power||p.rebirth?'Продолжить':'Играть','gold','play')}
+      <div class="fastPair">${button('create','Создать зал','azure','add')}${button('join','Войти по коду','azure','enter')}</div>
+      <div class="worldPair"><button data-do="worlds">${ic('users',21)}Мои миры</button><button data-do="new">${ic('add',18)}Создать мир</button><button data-do="enter">Войти в мир</button></div>
      </div>
      <div class="home-extra">
        <button class="textbtn" data-do="help">${ic('info',19)} Как играть</button>
-       <span class="desktopOnly dotline">•</span><button class="textbtn desktopOnly" data-do="local">${ic('key',22)} Вдвоём на ПК</button>
+       <button class="textbtn" data-do="slot">${ic('rotate',17)} Слот ${primary()==='main'?1:2} / 2</button>
+       <button class="textbtn desktopOnly" data-do="local">${ic('key',22)} Вдвоём на ПК</button>
      </div>`;
     this.applyOptions();
     this.pid=0;this.parentView='';
@@ -101,7 +106,7 @@ export class View{
   close(){
     if(!this.page)return;
     const had=this.page;
-    this.page='';by('overlay').hidden=true;by('sheet').innerHTML='';
+    this.page='';by('overlay').hidden=true;by('sheet').innerHTML='';audioPause(false);
     by('overlay').classList.remove('typing','shortKeys');
     for(const k of ['--vh','--vvtop','--vvleft','--vvwidth'])by('overlay').style.removeProperty(k);
     by('field').inert=false;by('home').inert=false;
@@ -152,7 +157,13 @@ export class View{
   open(page,arg){
     const g=this.g;
     const same=page===this.page,p=this.player(),b=this.pickPlayer();
-    const save=g.saveFailed?'Сохранение недоступно. Разреши хранение данных в браузере.':noteSave;
+    const save=g.persistent?g.campaign.status():g.saveFailed?'Сохранение недоступно. Разреши хранение данных в браузере.':noteSave;
+    if(page==='menu'&&!g.online)audioPause(true)
+    if(page==='partners'){
+      this.show('partners','Играть вместе',`<p>Быстрый зал рассчитан на троих. Создатель должен быть в игре. В постоянный мир можно вернуться без хозяина.</p>
+      <div class="actions">${button('create','Создать зал','gold','users')}${button('join','Ввести код','azure','enter')}</div>
+      ${button('worlds','Мои миры','purple','users')}`);return
+    }
     if(g.story.page(page,p,b))return;
     switch(page){
       case 'join':{
@@ -210,16 +221,16 @@ export class View{
         const running=g.mode!=='home';
         this.show(page,running?'Меню зала':'Настройки',`
           <div class="options">
-          ${option('sound','Звуки игры','sound')}${option('music','Музыка','music')}${option('reduced','Без тряски и вспышек','spark')}${option('aura','Аура героев','spark')}
+          ${option('sound','Звуки игры','sound')}${option('music','Музыка','music')}${option('reduced','Без тряски и вспышек','spark')}
+          <button class="fxToggle" data-do="hideAura">${g.campaign.hideAura?'Показать':'Скрыть'} ауру</button>
+          <button class="fxToggle" data-do="hideOthers">${g.campaign.hideOthers?'Показать':'Скрыть'} чужие эффекты</button>
           </div>
-          <div class="volumes">${[['musicVol','Музыка'],['fxVol','Эффекты']].map(([k,l])=>`<label>${l}<input type="range" min="0" max="100" step="1" value="${Math.round(pref[k]*100)}" data-vol="${k}"></label>`).join('')}</div>
+          <div class="volumes">${[['musicVol','Музыка'],['fxVol','Эффекты'],['scoreVol','Сцены']].map(([k,l])=>`<label>${l}<input type="range" min="0" max="100" step="1" value="${Math.round(pref[k]*100)}" data-vol="${k}"></label>`).join('')}</div>
           <div class="minor">Качество графики</div>
           <div class="choice">${['lite','low','auto','high'].map((k,i)=>`<button data-do="quality" data-q="${k}" aria-pressed="${pref.quality===k}">${['2D','Ниже','Авто','Выше'][i]}</button>`).join('')}</div>
           <p class="tiny qualityTip">2D экономит заряд. Переключение между 2D и 3D действует при следующем входе в зал.</p>
           <div class="menuLinks">
-          ${running?`<button data-do="heroes">${ic('person',20)} Герои и арены ${ic('right',16)}</button><button data-do="pets">${ic('spark',20)} Питомцы ${ic('right',16)}</button>`:''}
-          ${running&&g.online?`<button data-do="room">${ic('users',20)} Код и связь ${ic('right',16)}</button>`:''}
-          ${running?`<button data-do="profile">${ic('person',20)} Мой прогресс ${ic('right',16)}</button>`:''}
+          ${running?[['atlas','Карта мира','pin'],['stations','Тренажёры','train'],['forge','Кузница','train'],['heroes','Герои и сцены','person'],['pets','Питомцы','spark'],['portal','Перерождение','spark'],['path','Все миры и уровни','bars'],['medals','Задания','check'],['challenge','Дуэль','gamepad'],['profile','Мои рекорды','person'],['lobby','На площадь','home'],...(g.persistent?[['friends','Приглашение','users'],['hall','Общий зал','users'],['inbox','Входящие','users']]:g.online?[['room','Код и связь','users']]:[['team','Пригласить друзей','users']]),...(p.found?.some(Boolean)?[['retro',g.campaign.retro?'Выйти с крыши':'Ретрозал','rotate']]:[])].map(([key,title,icon])=>`<button data-do="${key}">${ic(icon,20)} ${title} ${ic('right',16)}</button>`).join(''):`<button data-do="login">${ic('person',20)} Профиль мира ${ic('right',16)}</button>`}
           <button data-do="help">${ic('info',20)} Как играть ${ic('right',16)}</button>
           ${kShell.fullscreenEnabled&&kShell.documentElement.requestFullscreen?`<button data-do="fullScreen">${ic('fullscreen',20)} ${kShell.fullscreenElement?'Выйти из полного экрана':'На весь экран'} ${ic('right',16)}</button>`:''}
           <button data-do="about">${ic('bars',20)} Об игре и связи ${ic('right',16)}</button>
@@ -230,29 +241,27 @@ export class View{
         break
       }
       case 'about':
-        this.show('about','Об игре',`<div class="about">
-          <p>«Качки» — игра для 1–3 игроков без регистрации. За монеты в игре покупаются улучшения. Все монеты зарабатываются в зале.</p>
-          <p>Сила, покупки, рекорды и задания хранятся на устройстве. После очистки данных браузера прогресс исчезнет.</p>
-          <p>В онлайн-режиме игроки обмениваются позицией, параметрами персонажей и результатами дуэлей. Для поиска и резервной связи используются публичные сервисы TBMQ и EMQX, для прямого подключения — WebRTC и STUN Cloudflare.</p>
-          <p>При прямом соединении участники могут видеть сетевые адреса друг друга. Передавай приглашение только другу. Если связь недоступна, попробуй другой интернет или одиночную игру.</p>
-          ${g.mode!=='home'?`<p class="tiny">${g.world?.mode||''}${g.online?' · '+(g.net?.transport==='rtc'?'Прямое соединение':g.net?.transport==='relay'?'Резервная связь':'Соединяемся'):''}</p>`:''}
-          </div>${button('close','Понятно','azure')}`);break;
+        this.show('about','Качки · V3',`<div class="about">
+          <h3>Путь восьми рун</h3><p>8 миров, 40 этапов, 80 уровней. После последней руны открывается Арена титанов.</p>
+          <p>Одиночное прохождение и быстрый зал сохраняются в браузере. Вход в постоянный мир использует отдельный профиль. Перенос старого героя доступен один раз в настройках профиля мира.</p>
+          <p>Для быстрого зала используются серверы связи браузеров. Код и ссылка дают доступ к игре. Передавай их только друзьям.</p>
+          <p>Облачные миры работают на Cloudflare. Если нет сети, покупки и подарки в них недоступны.</p>
+        </div>${button('close','Понятно','gold')}`);break
       case 'help':
-        this.show('help','Как играть',`
-          <ul class="guide">
-            ${list(':users','До трёх по сети','Создай зал и отправь другу ссылку. Или пусть он нажмёт «Войти по коду». До трёх телефонов по одному коду. Дуэль идёт между хозяином и первым гостем.')}
-            ${list('dumbbell','Первый подход','Попробуй поднять молот и зажми жёлтую кнопку. После 10 повторов разбей первое яйцо. Герой сам дойдёт до тренажёра и начнёт качаться. Меняй место джойстиком или касанием.')}
-            ${list('flame','Собирай серию','Качайся без долгих пауз. Откроются груша, штанга и приседания. Точно нажми перед пиком усилия для бонуса. Два игрока на тренировке усиливают команду.')}
-            ${list('coin','Улучшай снаряжение','Забирай награды за задания и покупай улучшения за монеты.')}
-            ${list('swords','Побеждай в дуэли','Один удар за раунд. Жми, когда метка в золотой зоне. Чем ближе к центру, тем больше очков.')}
-            ${list('portal','Перерождайся','Набери 450 силы для первого перерождения. Каждое даёт ещё +50% к базовому росту силы. Снаряжение остаётся.')}
-            ${list(':key','С клавиатуры','Движение — WASD или стрелки. Тренировка — пробел или Enter. В игре на одном ПК первые клавиши для синего, вторые для рыжего. J — прыжок, E — способность, R — вернуть камеру, Esc — меню.')}
-          </ul>${button('close','Понятно','gold','check')}`,'guideSheet');break;
+        this.show('help','Как играть',`<ul class="guideV3">
+          ${list('bolt','Набери силу','Коснись пустого места или удерживай «Качать». Встань на синюю дорожку. Прыжок останавливает тренировку.')}
+          ${list('coin','Выведи питомца','За 10 повторов получишь яйцо. Открой его и возьми щенка в отряд. Множители работают в каждом упражнении.')}
+          ${list('trophy','Беги под арку','Прыгай через балки и выбирай награду у флага. Оранжевая площадка выдаст кубки, фиолетовая вернёт в зал. Для ворот босса нужны пять флагов.')}
+          ${list('swords','Сражайся','Встань на метку. Нажми для удара или удерживай для заряда. Защищайся прыжком. Десять уровней и победа над боссом открывают новую форму.')}
+          ${list(':users','Вместе по сети','Выберите «Создать зал» для быстрой игры. Для сохранения группы выберите «Создать мир» и пригласите друзей. У каждого отдельный профиль.')}
+          ${list(':key','Управление','Свайп поворачивает камеру. Щипок меняет масштаб. На ПК — WASD, пробел, J для прыжка, E для навыка, Q для рывка, M для карты, R для камеры.')}
+         </ul>${button('close','Всё понятно','gold','check')}`,'helpSheet');break;
       case 'profile':{
         this.show('profile','Мой прогресс',`${b}
         <div class="rank">${loot('crown',55)}<b>${rank(p)}</b></div>
         <div class="statGrid">${stat('Сила',fmt(p.power),'bolt')}${stat('Монеты',fmt(p.coins),'coin')}${stat('Повторы',fmt(p.reps),'dumbbell')}${stat('Победы',fmt(p.wins),'trophy')}${stat('Лучшая серия',fmt(p.combo),'flame')}${stat('Перерождения',fmt(p.rebirth),'portal')}</div>
-        <p>Рекорд силы <b>${fmt(p.best)}</b> · Снаряжение <b>${tiers[p.tier].name}</b></p>
+        <p>Рекорд силы <b>${fmt(p.best)}</b> · Металл <b>${fmt(p.metal)}</b> · Кубки <b>${fmt(p.trophies)}</b></p>
+        ${g.mode!=='home'?`<div class="statGrid">${g.players.filter(x=>g.visible(x)).map(a=>stat(a===g.mine?'Ты':g.mode==='solo'?'Тренер':names[a.id],fmt(Math.max(a.best||0,a.power)),'trophy')).join('')}</div>`:''}
         <div class="actions">${button('medals','Задания','gold','check')}</div><p class="tiny">${save}</p>`,'profileSheet');break}
       case 'medals':{
         const all=medals(p).map(m=>({...m,done:p.claimed.includes(m.id)}));
@@ -284,7 +293,7 @@ export class View{
         this.show('stations','Куда пойдём?',`${b}
         <div class="routes">${zones.map(z=>{
           const cost=z.id===4?goal(p):z.cost;
-          return `<button class="route" ${it('go',z.id)} style="--z:${z.color}">${loot(z.icon,36)}<div><b>${z.name}</b><small>${z.id===4?'Новый множитель силы':p.power>=cost?'Доступно · База +'+z.base:'Откроется при силе '+cost}</small></div>${p.power<cost?ic('lock'):ic('right')}</button>`
+          return `<button class="route" ${it('go',z.id)} style="--z:${z.color}">${loot(z.icon,36)}<div><b>${z.name}</b><small>${z.id===4?'Путь к новой форме':p.power>=cost?'Сила +'+Math.round(gain(p,z,p.streak,g.together)*(p.buff?.power||1)*100)/100+' за повтор':'Откроется при силе '+cost}</small></div>${p.power<cost?ic('lock'):ic('right')}</button>`
         }).join('')}</div>`,'routeSheet');break
       }
       case 'challenge':{
@@ -386,7 +395,7 @@ export class View{
       }
       case 'go':case 'toBest':{
         const p=this.player();this.close();
-        const i=k==='go'?val:bestZone(p);g.go(p,i,k==='toBest'||el.id==='coach'||el.classList.contains('zone'));break;
+        const i=k==='go'?val:bestZone(p);if(p.z<-11)g.campaign.back(true);g.go(p,i,true);break;
       }
       case 'ascend':{
         const p=this.player();this.close();g.rebirth(p);break;
