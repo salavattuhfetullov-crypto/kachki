@@ -450,16 +450,30 @@ class Game {
     });
     kPage.addEventListener('hashchange',()=>this.hash());
     addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
-    const v=window.visualViewport;
+    const v=kPage.visualViewport;
     function fitForm(){
-      if(v&&document.activeElement?.id==='code'){
-        document.documentElement.style.setProperty('--vh',v.height+'px');
-        document.documentElement.style.setProperty('--vvtop',v.offsetTop+'px');
-      }else{
-        document.documentElement.style.removeProperty('--vh');document.documentElement.style.removeProperty('--vvtop');
+      const el=by('overlay');
+      if(!v||document.activeElement?.id!=='code'){
+        for(const name of ['--vh','--vvtop','--vvwidth','--vvleft'])el.style.removeProperty(name);
+        el.classList.remove('typing','shortKeys');
+        return;
       }
+      // The soft keyboard reduces the top-level visual viewport only.
+      // Map its visible rect into the rotated game's local coordinates.
+      const r=window.kachkiPage?window.frameElement.getBoundingClientRect():{left:0,top:0,width:innerWidth,height:innerHeight};
+      if(!r.width||!r.height)return;
+      const x=clamp((v.offsetLeft-r.left)/r.width,0,1),y=clamp((v.offsetTop-r.top)/r.height,0,1);
+      const x2=clamp((v.offsetLeft+v.width-r.left)/r.width,0,1),y2=clamp((v.offsetTop+v.height-r.top)/r.height,0,1);
+      const [left,top,width,height]=window.kachkiPage&&r.height>r.width?[y,1-x2,y2-y,x2-x]:[x,y,x2-x,y2-y];
+      el.style.setProperty('--vvleft',left*innerWidth+'px');
+      el.style.setProperty('--vvtop',top*innerHeight+'px');
+      el.style.setProperty('--vvwidth',width*innerWidth+'px');
+      el.style.setProperty('--vh',height*innerHeight+'px');
+      el.classList.toggle('typing',height<.92||width<.92);
+      el.classList.toggle('shortKeys',height*innerHeight<245&&width*innerWidth>440);
     }
     v?.addEventListener('resize',fitForm);v?.addEventListener('scroll',fitForm);
+    addEventListener('resize',fitForm);
     window.addEventListener('focusin',fitForm);window.addEventListener('focusout',()=>requestAnimationFrame(fitForm));
     addEventListener('keydown',e=>{
       if(this.story.busy||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='INPUT'||this.mode==='home'||this.ui.page)return;

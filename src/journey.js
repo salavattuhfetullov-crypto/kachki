@@ -126,8 +126,8 @@ export class Journey{
    if(g.online){
     const showPeers=g.activeIds.filter(i=>i!==g.me);
     text('peerPower',showPeers.length?'· '+showPeers.map(i=>fmt(g.players[i].power)).join(' / '):'');
-    by('duelPad').disabled=g.me===2;
-    if(g.me===2){by('duelPad').disabled=false;by('duelPad').dataset.do='heroes';by('duelPad').querySelector('b').textContent='Арены'}
+    const pad=by('duelPad');
+    if(g.me===2&&pad.dataset.do!=='heroes'){pad.disabled=false;pad.dataset.do='heroes';pad.querySelector('b').textContent='Арены'}
    }
  }
  begin(p,skip=false){

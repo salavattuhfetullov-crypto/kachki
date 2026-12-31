@@ -22,7 +22,8 @@
   <script>
     function restoreFile(el){
       var script=el.tagName==='SCRIPT';
-      if(el.dataset.tried){
+      var attempts=Number(el.dataset.tried||0);
+      if(attempts>=2){
         var show=function(){
           var alert=document.getElementById('netRetry');
           if(alert)alert.hidden=false;
@@ -32,10 +33,10 @@
       }
       var copy=document.createElement(script?'script':'link');
       if(!script)copy.rel='stylesheet';
-      copy.dataset.tried='1';
+      copy.dataset.tried=String(attempts+1);
       copy.onerror=function(){restoreFile(copy)};
-      var url=(script?el.src:el.href)+'&retry=1';
-      setTimeout(function(){copy[script?'src':'href']=url;document.head.appendChild(copy)},740);
+      var url=(script?el.src:el.href).split('&retry=')[0]+'&retry='+(attempts+1);
+      setTimeout(function(){copy[script?'src':'href']=url;document.head.appendChild(copy)},attempts?1950:660);
     }
   </script>
   <link rel="stylesheet" href="./game.css?v=__V__" onerror="restoreFile(this)">
@@ -44,7 +45,7 @@
   <main id="stage">
     <section id="home" aria-label="Главное меню">
       <picture id="cover">
-        <source media="(max-aspect-ratio: 1/1)" srcset="./art/rivals.webp?v=__V__">
+        <source media="(max-aspect-ratio: 1/1) and (pointer:fine)" srcset="./art/rivals.webp?v=__V__">
         <img src="./art/arena.webp?v=__V__" fetchpriority="high" alt="">
       </picture>
       <div id="homeUI">
@@ -95,7 +96,7 @@
           const long=Math.max(w,h),short=Math.min(w,h);
           const scale=Math.min(1,short/340,long/615);
           frame.style.width=Math.ceil(long/scale)+'px';
-          frame.style.height=Math.ceil(short/scale)+'px';
+          frame.style.height=Math.min(Math.ceil(long/scale)-1,Math.ceil(short/scale))+'px';
           frame.style.transform=(w<h?'translateX('+w+'px) rotate(90deg) ':'')+'scale('+scale+')';
         }
         fit();

@@ -102,6 +102,8 @@ export class View{
     if(!this.page)return;
     const had=this.page;
     this.page='';by('overlay').hidden=true;by('sheet').innerHTML='';
+    by('overlay').classList.remove('typing','shortKeys');
+    for(const k of ['--vh','--vvtop','--vvleft','--vvwidth'])by('overlay').style.removeProperty(k);
     by('field').inert=false;by('home').inert=false;
     if(document.activeElement instanceof HTMLInputElement)document.activeElement.blur();
     this.g.clearInput?.();
@@ -186,15 +188,15 @@ export class View{
         const link=g.link;
         const busy=`<div class="statePill" id="statePill"><i></i><span id="roomState"></span></div>`;
         const master=g.mode==='host'||g.seen;
-        this.show('room',blocked?(g.status==='full'?'Зал уже занят':'Нет связи'):g.seen?'Ваш зал':master?'Позови друга':'Ищем зал',`
+          this.show('room',blocked?(g.status==='full'?'Зал уже занят':'Нет связи'):g.seen?'Ваш зал':master?'Позови друзей':'Ищем зал',`
           ${busy}
           ${blocked?`<p>${g.status==='full'?'В зале уже три игрока. Спроси у друга новый код.':'Не удалось соединиться. Проверь интернет, затем попробуй ещё раз.'}</p>`:''}
           <button id="codeDisplay" data-do="copyCode" aria-label="Скопировать код ${roomText(g.code)}">${roomText(g.code)} ${ic('copy',21)}</button>
           ${blocked||!master?'':`<div class="qr">${qrCode(link)}</div>`}
-          ${!blocked&&master?`<p class="explain">${g.seen?'Пригласи ещё одного друга по тому же коду. Вместе вы быстрее набираете силу.':'До трёх игроков. Отправь обоим одну ссылку или покажи QR-код.'}</p>`:''}
+            ${!blocked&&master?'<p class="explain" id="inviteNote"></p>':''}
           ${!master&&!blocked?'<p class="explain">Оставь окно открытым. Проверь, что друг уже в зале и у вас одинаковый код.</p>':''}
           <div class="actions">
-          ${blocked?button('retry','Повторить попытку','gold','rotate'):master&&!g.seen?button('share','Позвать друга','gold','share'):button('close','В зал','gold','play')}
+            ${blocked?button('retry','Повторить попытку','gold','rotate'):master&&!g.seen?button('share','Позвать друзей','gold','share'):button('close','В зал','gold','play')}
           ${!blocked&&master?button('copyLink','Скопировать ссылку','azure','copy'):''}
           </div>
           <div class="under">${blocked||!master?'<button class="textbtn" data-do="leave">В главное меню</button>':!g.seen?'<button class="textbtn" data-do="close">Тренироваться, пока жду '+ic('arrow',18)+'</button>':''}</div>
@@ -304,6 +306,7 @@ export class View{
 
   status(){
     const g=this.g;
+    if(by('inviteNote'))text('inviteNote',g.activeIds?.length===3?'Все трое в зале. Код пригодится, если кто-то захочет вернуться.':g.seen?'Есть ещё одно место. Пригласи друга по тому же коду.':'До трёх игроков. Отправь обоим одну ссылку или покажи QR-код.');
     const label=g.status==='connected'?'В зале '+g.activeIds.length+' / 3':netText[g.status]||'Подключение…';
     text('roomState',g.mode==='join'&&g.status==='waiting'?(g.detail||'Ищем зал'):label);text('netText',g.status==='connected'?label:g.status==='waiting'?roomText(g.code):label);
     for(const id of ['statePill','friend']){const el=by(id);if(el)el.dataset.net=g.status}

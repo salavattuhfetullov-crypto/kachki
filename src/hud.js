@@ -119,7 +119,7 @@ export class Hud{
       text('key'+q.id,zone?.id===4?'Открыть':g.pressed(q.id)||q.streak>0?plus:touch()?'Зажми':q.id&&g.both?'Enter':'Пробел');
     }
     if(!g.both){
-      text('peerPower',!g.online&&g.seen?' · '+fmt(o.power):'');
+      if(!g.online)text('peerPower',g.seen?' · '+fmt(o.power):'');
       if(!g.online)text('netText','Бот');
       if(g.online&&by('friend').title!=='Пригласить друга и посмотреть код зала')by('friend').title='Пригласить друга и посмотреть код зала';
     }

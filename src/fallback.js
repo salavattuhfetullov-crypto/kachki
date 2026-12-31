@@ -9,6 +9,38 @@ export async function arena2D(canvas){
   const [hall,blue,red]=await Promise.all(['hall','blue','red'].map(image));
   const gl=canvas.getContext('2d',{alpha:false});
   const sheets=[blue,red,blue];
+  // Palette-swap just the blue kit. Canvas.filter is not available on all
+  // iPhones and a hue shift of the whole athlete also changes skin and hair.
+  const limeFrames=new Map();
+  let canTint=true;
+  function lime(i){
+    if(!canTint)return null;
+    if(limeFrames.has(i))return limeFrames.get(i);
+    // Keep only a handful of poses in memory, even over long sessions.
+    let c;
+    if(limeFrames.size>=14){
+      const first=limeFrames.keys().next().value;
+      c=limeFrames.get(first);limeFrames.delete(first);
+    }else{
+      c=document.createElement('canvas');c.width=c.height=tile;
+    }
+    try{
+      const ctx=c.getContext('2d',{willReadFrequently:true});
+      ctx.clearRect(0,0,tile,tile);
+      ctx.drawImage(blue,i%grid*tile,Math.floor(i/grid)*tile,tile,tile,0,0,tile,tile);
+      const px=ctx.getImageData(0,0,tile,tile),a=px.data;
+      for(let j=0;j<a.length;j+=4){
+        const r=a[j],g=a[j+1],b=a[j+2];
+        if(!a[j+3]||b<50||b-r<25||b-g<8)continue;
+        const mix=Math.min(1,(b-r-24)/46,(b-g-7)/24);
+        a[j]=r+(.47*b+.22*g-r)*mix;
+        a[j+1]=g+(b-g)*mix;
+        a[j+2]=b+(.72*r+.1*b-b)*mix;
+      }
+      ctx.putImageData(px,0,0);limeFrames.set(i,c);
+      return c;
+    }catch{canTint=false;return null}
+  }
   const cam=wideCam(),v=new T.Vector3(),caster=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0);
   let w=0,h=0,ox=0,oy=0,scale=1,init=true,dpr=1;
   const pos=(x,y,z)=>{v.set(x,y,z).project(cam);return [(v.x+1)*1152,(1-v.y)*720]};
@@ -20,7 +52,10 @@ export async function arena2D(canvas){
   };
   function sprite(id,i,x,y,size,rotate=0,flip=false){
     gl.save();gl.translate(x,y);if(rotate)gl.rotate(rotate);if(flip)gl.scale(-1,1);
-    gl.drawImage(sheets[id],i%grid*tile,Math.floor(i/grid)*tile,tile,tile,-size/2,-size/2,size,size);gl.restore();
+    const alt=id===2&&lime(i);
+    if(alt)gl.drawImage(alt,-size/2,-size/2,size,size);
+    else gl.drawImage(sheets[id],i%grid*tile,Math.floor(i/grid)*tile,tile,tile,-size/2,-size/2,size,size);
+    gl.restore();
   }
   function draw(p,t,duel){
     const base=project(p.x,0,p.z),chest=project(p.x,1.38,p.z);
@@ -43,7 +78,7 @@ export async function arena2D(canvas){
     const rev=kind==='punch'||kind==='run'?p.yaw<0:false;
     gl.save();
     const hue=[0,19,225,68,155,268,105,347,173][p.skin||0];
-    if(p.id===2||hue)gl.filter='hue-rotate('+(p.id===2?-115:hue)+'deg)';
+    if(p.id!==2&&hue)gl.filter='hue-rotate('+hue+'deg)';
     sprite(p.id,start+j,chest.x,chest.y+(big?.025:-.03)*unit-Math.sin(Math.PI*(p.jump||0))*unit,s,0,rev);
     gl.restore();
     if(p.aura&&p.step>=2){
@@ -86,5 +121,5 @@ export async function arena2D(canvas){
      }
      for(const p of [...g.players].sort((a,b)=>a.z-b.z))if(g.visible(p)&&(!g.fight||p.id<2))draw(p,t,!!g.fight);
   };
-  return {project,locate,render,mode:'Лёгкий режим',reset(){init=true},dispose(){canvas.width=1;canvas.height=1}};
+  return {project,locate,render,mode:'Лёгкий режим',reset(){init=true},dispose(){limeFrames.clear();canvas.width=1;canvas.height=1}};
 }
