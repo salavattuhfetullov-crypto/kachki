@@ -1,0 +1,13 @@
+import {build,transform} from 'esbuild';
+import {readFileSync as read, writeFileSync as write,copyFileSync as copy} from 'node:fs';
+import {createHash} from 'node:crypto';
+const shared={target:['chrome96','safari15','firefox103'],charset:'utf8',minify:true,legalComments:'none'};
+await build({...shared, entryPoints:['src/main.js'],bundle:true,format:'iife',platform:'browser',outfile:'game.js'});
+const styles=['core','modal','hud','duel'].map(n=>read('src/'+n+'.css','utf8')).join('\n');
+const css=(await transform(styles,{...shared,loader:'css'})).code;
+write('game.css',css);
+const html=read('src/index.html','utf8');
+const version=createHash('sha256').update(read('game.js')).update(css).update(html).digest('hex').slice(0,12);
+write('index.html',html.replaceAll('__V__',version));
+copy('src/game.webmanifest','game.webmanifest');
+console.log('Готово',version);

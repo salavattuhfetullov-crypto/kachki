@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#071534">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Качки">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Тренируйся в 3D-зале, становись сильнее и вызови друга на дуэль. Для двух телефонов через интернет.">
+  <meta property="og:title" content="Качки · Битва за зал">
+  <meta property="og:description" content="Два игрока, четыре тренажёра и одна дуэль. Заходи в зал!">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://salavattuhfetullov-crypto.github.io/kachki/art/arena.webp">
+  <title>Качки — Битва за зал</title>
+  <link rel="icon" href="./art/i64.png">
+  <link rel="apple-touch-icon" href="./art/i180.png">
+  <link rel="manifest" href="./game.webmanifest">
+  <link rel="preload" href="./fonts/russo-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./game.css?v=__V__">
+</head>
+<body>
+  <main id="stage">
+    <section id="home" aria-label="Главное меню">
+      <picture id="cover">
+        <source media="(max-aspect-ratio: 1/1)" srcset="./art/rivals.webp">
+        <img src="./art/arena.webp" fetchpriority="high" alt="">
+      </picture>
+      <div id="homeUI">
+        <div class="title-screen">
+          <h1 class="word" data-word="КАЧКИ"><span>КАЧКИ</span></h1>
+          <div class="strap"><b>БИТВА ЗА ЗАЛ</b></div>
+        </div>
+        <div class="load"><i></i><b>Загружаем зал</b></div>
+      </div>
+    </section>
+    <section id="field" hidden aria-label="Спортзал">
+      <canvas id="world" aria-label="Зал с тренажёрами"></canvas>
+      <div id="tags"></div>
+      <div id="float"></div>
+      <div id="gui"></div>
+      <div id="versus" hidden></div>
+    </section>
+    <div id="overlay" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="modalName" tabindex="-1"></section></div>
+    <div id="asks"></div>
+    <canvas id="fx"></canvas>
+    <div id="toast" role="status" hidden></div>
+    <noscript>Включи JavaScript, чтобы играть.</noscript>
+  </main>
+  <script src="./game.js?v=__V__" defer></script>
+</body>
+</html>

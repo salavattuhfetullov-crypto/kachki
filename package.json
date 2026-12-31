@@ -1,0 +1,9 @@
+{
+  "name":"kachki",
+  "private":true,
+  "version":"1.0.0",
+  "type":"module",
+  "description":"Качки — Битва за зал. Аркада для двоих.",
+  "scripts":{"build":"node build.mjs"},
+  "devDependencies":{"esbuild":"0.25.11"}
+}

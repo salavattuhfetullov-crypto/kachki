@@ -1,0 +1,411 @@
+import {ic} from './icons.js';
+import {loot} from './loot.js';
+import {medals} from './medals.js';
+import {pref,sfx,unlockSound,preference} from './sound.js';
+import {rank,clean,read,tiers,nextTier,zones,goal,boost,fmt,roomText,validCode,cleanCode,bestZone,mult,names,altColor,nearZone,storePlayer,pay,upgrade,clamp} from './rules.js';
+import QR from '../vendor/qrcode.mjs';
+
+export const $=s=>document.querySelector(s);
+export const by=s=>document.getElementById(s);
+export const text=(id,val)=>{const a=by(id);if(a&&a.textContent!==String(val))a.textContent=val};
+export const content=(id,val)=>{const a=by(id);if(a&&a.dataset.version!==val){a.innerHTML=val;a.dataset.version=val}};
+export const button=(act,caption,theme='azure',icon='',x='')=>`<button type="button" class="btn ${theme}" data-do="${act}" ${x}>${icon?ic(icon):''}${caption}</button>`;
+export const square=(act,icon,label,extra='')=>`<button type="button" class="square ${extra}" data-do="${act}" title="${label}" aria-label="${label}">${ic(icon,22)}</button>`;
+const list=(key,str,tail='')=>`<li>${typeof key==='string'?(key[0]===':'?ic(key.slice(1),25):loot(key,36)):''}<div><b>${str}</b><p>${tail}</p></div></li>`;
+const readMain=()=>clean(read('main'));
+const it=(act,i)=>`data-do="${act}" data-n="${i}"`;
+export const cVal=s=>String(s??'').replace(/[<>"'&]/g,k=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[k]));
+const noteSave='Прогресс сохраняется в этом браузере.';
+const qrMemo=new Map();
+export function qrCode(link){
+  if(qrMemo.has(link))return qrMemo.get(link);
+  const qr=QR(0,'M');qr.addData(link,'Byte');qr.make();let path='';
+  const n=qr.getModuleCount();
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))path+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';
+  const svg=`<svg role="img" aria-label="QR-код для входа друга" viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n+8}v${n+8}H0z"/><path fill="#040e22" d="${path}"/></svg>`;
+  if(qrMemo.size>4)qrMemo.clear();qrMemo.set(link,svg);return svg;
+}
+function stat(label,value,key){return `<div class="stat">${loot(key,27)}<b>${value}</b><small>${label}</small></div>`}
+function prog(a,b){return `<div class="track"><i style="width:${Math.min(100,a/b*100)}%"></i></div>`}
+function option(k,name,icon){
+  return `<button class="option" role="switch" aria-checked="${!!pref[k]}" data-setting="${k}" data-do="pref">${ic(icon)}<span>${name}</span><i></i></button>`;
+}
+const netText={connecting:'Подключение…',waiting:'Ждём друга',connected:'Друг в зале',reconnecting:'Возвращаем связь…',full:'Зал уже занят',error:'Нет соединения'};
+export class View{
+  constructor(g){
+    this.g=g;this.page='';this.previous=null;this.pid=0;this.quiet=false;
+    this.applyOptions();
+    document.addEventListener('click',e=>{
+      const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;
+      if(b.dataset.do!=='mute')sfx('press',.88+Math.random()*.15,.66);
+      this.act(b.dataset.do,b,e);
+    });
+    by('overlay').addEventListener('click',e=>{if(e.target===by('overlay'))this.back()});
+    by('overlay').addEventListener('submit',e=>{e.preventDefault();this.join()});
+    document.addEventListener('keydown',e=>{
+      if(!this.page)return;
+      if(e.key==='Escape'){e.preventDefault();this.back();return}
+      if(e.key!=='Tab')return;
+      const els=[...by('sheet').querySelectorAll('button:not(:disabled),input,a')].filter(el=>el.offsetWidth>0);
+      if(!els.length){e.preventDefault();return}
+      let ix=els.indexOf(document.activeElement);
+      if(ix<0||(!e.shiftKey&&ix===els.length-1)||(e.shiftKey&&ix===0)){e.preventDefault();els[e.shiftKey?els.length-1:0].focus()}
+    });
+    this.home();
+  }
+  applyOptions(){
+    document.documentElement.classList.toggle('calm',!!pref.reduced);
+    const mute=document.querySelector('[data-do="mute"]');
+    if(mute){
+      const quiet=!pref.music&&!pref.sound;
+      mute.innerHTML=ic(quiet?'off':'sound');
+      mute.setAttribute('aria-label',quiet?'Включить звук':'Выключить звук');
+      mute.title=mute.getAttribute('aria-label');
+    }
+  }
+  home(){
+    this.close();by('home').hidden=false;by('field').hidden=true;
+    const p=readMain();
+    by('homeUI').innerHTML=`
+     <div class="topbar">
+       <button class="badgebox" aria-label="Мой прогресс" data-do="profile">${loot('trophy',35)}<span><b>${rank(p)}</b><small>${p.rebirth?'Перерождений '+fmt(p.rebirth):'Сила '+fmt(p.power)}</small></span></button>
+       <div class="spacer"></div>
+       ${square('mute',pref.sound||pref.music?'sound':'off','Выключить звук')}
+       ${square('settings','gear','Настройки')}
+     </div>
+     <div class="title-screen">
+       <h1 class="word" data-word="КАЧКИ"><span>КАЧКИ</span></h1>
+       <div class="strap"><b>БИТВА ЗА ЗАЛ</b></div>
+       <i class="spark one">${ic('spark')}</i><i class="spark two">${ic('spark')}</i>
+     </div>
+     <div class="menuStack">
+       ${button('create','Создать зал','gold','add')}
+       ${button('join','Войти по коду','azure','enter')}
+       ${button('solo','Играть одному','slate','play')}
+     </div>
+     <div class="home-extra">
+       <button class="textbtn" data-do="help">${ic('info',19)} Как играть</button>
+       <span class="desktopOnly dotline">•</span><button class="textbtn desktopOnly" data-do="local">${ic('key',22)} Вдвоём на ПК</button>
+     </div>`;
+    this.applyOptions();
+    this.pid=0;this.parentView='';
+  }
+  toast(msg,ms=2450){
+    const t=by('toast');clearTimeout(this.toaster);
+    t.textContent=msg;t.hidden=false;t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');
+    this.toaster=setTimeout(()=>{t.hidden=true},ms)
+  }
+  hideToast(){by('toast').hidden=true;clearTimeout(this.toaster)}
+  close(){
+    if(!this.page)return;
+    const had=this.page;
+    this.page='';by('overlay').hidden=true;by('sheet').innerHTML='';
+    by('field').inert=false;by('home').inert=false;
+    if(document.activeElement instanceof HTMLInputElement)document.activeElement.blur();
+    this.g.clearInput?.();
+    if(this.previous?.isConnected&&this.previous.offsetWidth&&this.previous.focus)this.previous.focus({preventScroll:true});
+    this.previous=null;
+    document.documentElement.style.removeProperty('--vh');
+    document.documentElement.style.removeProperty('--vvtop');
+    if(had==='join'&&this.g.mode==='home')this.g.clearHash();
+  }
+  back(){
+    if(this.page==='loading')return;
+    if(this.page==='duelResult')this.g.dismissResult();
+    if(this.page==='pending')this.g.cancelInvite();
+    const p=this.parentView;
+    if(p){this.parentView='';this.open(p);return}
+    this.close();
+  }
+  show(page,name,inner,klass='',noClose=false,same=false){
+    const ov=by('overlay'),body=by('sheet');
+    const old=same?body.scrollTop:0;
+    this.hideToast();
+    if(!this.page){
+      this.previous=document.activeElement;
+      this.g.clearInput?.();
+      by('home').inert=true;by('field').inert=true;
+    }
+    this.page=page;ov.hidden=false;body.className=klass;
+    body.innerHTML=`<header class="modalTitle"><h2 id="modalName">${name}</h2>${noClose?'':square('close','close','Закрыть','exit')}</header>${inner}`;
+    body.scrollTop=old;
+    if(page!=='join'&&!same)body.focus({preventScroll:true});
+  }
+  player(){return this.g.mode==='home'?readMain():this.g.players[this.pid]}
+  pickPlayer(){
+    if(!this.g.both)return '';
+    return `<div class="choice sides">${[0,1].map(i=>`<button type="button" ${it('switchP',i)} aria-pressed="${this.pid===i}">${names[i]}</button>`).join('')}</div>`
+  }
+  join(){
+    if(this.page!=='join')return;
+    const k=cleanCode(by('code').value);
+    if(!validCode(k)){
+      text('codeErr','В коде 8 символов. Проверь латинские буквы и цифры от 2 до 9.');
+      by('code').focus();return;
+    }
+    this.g.start('join',k);
+  }
+  open(page,arg){
+    const g=this.g;
+    const same=page===this.page,p=this.player(),b=this.pickPlayer();
+    const save=g.saveFailed?'Сохранение недоступно. Разреши хранение данных в браузере.':noteSave;
+    switch(page){
+      case 'join':{
+        const code=validCode(arg)?arg:'';
+        this.show('join',code?'Друг зовёт в зал':'Войти по коду',`
+        <p>${code?'Код уже подставлен. Присоединяйся к тренировке!':'Попроси друга создать зал и введи сюда код из восьми символов.'}</p>
+        <form id="codeForm" novalidate>
+          <label for="code">Код зала</label>
+          <input id="code" name="room" aria-describedby="codeErr" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24" enterkeyhint="go" placeholder="ABCD 2345" value="${roomText(code).trim()}">
+          <div id="codeErr" class="err" role="alert"></div>
+          <button type="submit" class="btn gold">${ic('enter')} Войти в зал</button>
+        </form>
+        <p class="tiny">Заходи по приглашению знакомого. ${save}</p>`,'joinSheet');
+        const el=by('code');
+        el.addEventListener('input',()=>{
+          const at=el.selectionStart,len=el.value.length;
+          const norm=el.value.toUpperCase().replace(/[-\s]/g,'').slice(0,8);
+          el.value=norm.length>4?roomText(norm):norm;
+          if(at!=null&&at<len)el.setSelectionRange(at,at);
+          text('codeErr','')
+        });
+        el.addEventListener('paste',e=>{
+          const val=e.clipboardData?.getData('text')?.trim()||'';
+          const k=cleanCode(val.split('#').pop());
+          if(validCode(k)){e.preventDefault();el.value=roomText(k);text('codeErr','')}
+        });
+        if(!code)el.focus({preventScroll:true});
+        break;
+      }
+      case 'room':{
+        if(!g.online)return;
+        const blocked=['error','full'].includes(g.status);
+        const link=g.link;
+        const busy=`<div class="statePill" id="statePill"><i></i><span id="roomState"></span></div>`;
+        const master=g.mode==='host'||g.seen;
+        this.show('room',blocked?(g.status==='full'?'Зал уже занят':'Нет связи'):g.seen?'Ваш зал':master?'Позови друга':'Ищем зал',`
+          ${busy}
+          ${blocked?`<p>${g.status==='full'?'В зале уже два игрока. Спроси у друга новый код.':'Не удалось соединиться. Проверь интернет, затем попробуй ещё раз.'}</p>`:''}
+          <button id="codeDisplay" data-do="copyCode" aria-label="Скопировать код ${roomText(g.code)}">${roomText(g.code)} ${ic('copy',21)}</button>
+          ${blocked||!master?'':`<div class="qr">${qrCode(link)}</div>`}
+          ${!blocked&&master?`<p class="explain">${g.seen?'Вы в одном зале. Тренируйтесь вместе и попробуйте дуэль.':'Пусть друг отсканирует QR-код или откроет ссылку на своём телефоне.'}</p>`:''}
+          ${!master&&!blocked?'<p class="explain">Оставь окно открытым. Проверь, что друг уже в зале и у вас одинаковый код.</p>':''}
+          <div class="actions">
+          ${blocked?button('retry','Повторить попытку','gold','rotate'):master&&!g.seen?button('share','Позвать друга','gold','share'):button('close','В зал','gold','play')}
+          ${!blocked&&master&&!g.seen?button('copyLink','Скопировать ссылку','azure','copy'):''}
+          </div>
+          <div class="under">${blocked||!master?'<button class="textbtn" data-do="leave">В главное меню</button>':!g.seen?'<button class="textbtn" data-do="close">Тренироваться, пока жду '+ic('arrow',18)+'</button>':''}</div>
+          ${!g.seen&&master&&!blocked?'<p class="tiny">Зал открыт, пока ты в игре. Делись кодом только с другом.</p>':''}`,'roomSheet');
+        this.status();break
+      }
+      case 'loading':
+        this.show('loading','Готовим зал','<div class="load"><i></i></div>','loadingSheet',true);break;
+      case 'settings':
+      case 'menu':{
+        const running=g.mode!=='home';
+        this.show(page,running?'Меню зала':'Настройки',`
+          <div class="options">
+          ${option('sound','Звуки игры','sound')}${option('music','Музыка','music')}${option('reduced','Меньше движения','spark')}
+          </div>
+          <div class="minor">Качество графики</div>
+          <div class="choice">${['lite','low','auto','high'].map((k,i)=>`<button data-do="quality" data-q="${k}" aria-pressed="${pref.quality===k}">${['2D','Ниже','Авто','Выше'][i]}</button>`).join('')}</div>
+          <p class="tiny qualityTip">2D экономит заряд. Переключение между 2D и 3D действует при следующем входе в зал.</p>
+          <div class="menuLinks">
+          ${running&&g.online?`<button data-do="room">${ic('users',20)} Код и связь ${ic('right',16)}</button>`:''}
+          ${running?`<button data-do="profile">${ic('person',20)} Мой прогресс ${ic('right',16)}</button>`:''}
+          <button data-do="help">${ic('info',20)} Как играть ${ic('right',16)}</button>
+          ${document.fullscreenEnabled&&document.documentElement.requestFullscreen?`<button data-do="fullScreen">${ic('fullscreen',20)} ${document.fullscreenElement?'Выйти из полного экрана':'На весь экран'} ${ic('right',16)}</button>`:''}
+          <button data-do="about">${ic('bars',20)} Об игре и связи ${ic('right',16)}</button>
+          </div>
+          <div class="actions">${running?button('leave','В главное меню','slate','home'):button('close','Готово','gold','check')}</div>
+          ${running?`<p class="tiny">${save}${g.online?' При выходе связь прервётся.':''}</p>`:''}
+        `,'optionsSheet',false,same);
+        break
+      }
+      case 'about':
+        this.show('about','Об игре',`<div class="about">
+          <p>«Качки» — игра для двоих без регистрации. За монеты в игре покупаются улучшения. Все монеты зарабатываются в зале.</p>
+          <p>Сила, покупки, рекорды и задания хранятся на устройстве. После очистки данных браузера прогресс исчезнет.</p>
+          <p>В онлайн-режиме игроки обмениваются позицией, параметрами персонажей и результатами дуэлей. Для поиска и резервной связи используются публичные сервисы TBMQ и EMQX, для прямого подключения — WebRTC и STUN Cloudflare.</p>
+          <p>При прямом соединении участники могут видеть сетевые адреса друг друга. Передавай приглашение только другу. Если связь недоступна, попробуй другой интернет или одиночную игру.</p>
+          ${g.mode!=='home'?`<p class="tiny">${g.world?.mode||''}${g.online?' · '+(g.net?.transport==='rtc'?'Прямое соединение':g.net?.transport==='relay'?'Резервная связь':'Соединяемся'):''}</p>`:''}
+          </div>${button('close','Понятно','azure')}`);break;
+      case 'help':
+        this.show('help','Как играть',`
+          <ul class="guide">
+            ${list(':users','Вдвоём в интернете','Создай зал и отправь другу ссылку. Или пусть он нажмёт «Войти по коду». Оба могут играть со своих телефонов.')}
+            ${list('dumbbell','Первый подход','Зажми жёлтую кнопку. Герой сам дойдёт до тренажёра и начнёт качаться. Меняй место джойстиком или касанием.')}
+            ${list('flame','Собирай серию','Качайся без долгих пауз. Откроются груша, штанга и приседания. Когда оба тренируются, сила растёт быстрее.')}
+            ${list('coin','Улучшай снаряжение','Забирай награды за задания и покупай улучшения за монеты.')}
+            ${list('swords','Побеждай в дуэли','Один удар за раунд. Жми, когда метка в золотой зоне. Чем ближе к центру, тем больше очков.')}
+            ${list('portal','Перерождайся','Набери 450 силы для первого перерождения. Каждое даёт ещё +50% к базовому росту силы. Снаряжение остаётся.')}
+            ${list(':key','С клавиатуры','Движение — WASD или стрелки. Тренировка — пробел или Enter. В игре на одном ПК первые клавиши для синего, вторые для рыжего. Esc — меню.')}
+          </ul>${button('close','Понятно','gold','check')}`,'guideSheet');break;
+      case 'profile':{
+        this.show('profile','Мой прогресс',`${b}
+        <div class="rank">${loot('crown',55)}<b>${rank(p)}</b></div>
+        <div class="statGrid">${stat('Сила',fmt(p.power),'bolt')}${stat('Монеты',fmt(p.coins),'coin')}${stat('Повторы',fmt(p.reps),'dumbbell')}${stat('Победы',fmt(p.wins),'trophy')}${stat('Лучшая серия',fmt(p.combo),'flame')}${stat('Перерождения',fmt(p.rebirth),'portal')}</div>
+        <p>Рекорд силы <b>${fmt(p.best)}</b> · Снаряжение <b>${tiers[p.tier].name}</b></p>
+        <div class="actions">${button('medals','Задания','gold','check')}</div><p class="tiny">${save}</p>`,'profileSheet');break}
+      case 'medals':{
+        const all=medals(p).map(m=>({...m,done:p.claimed.includes(m.id)}));
+        const active=all.filter(m=>m.current>=m.goal&&!m.done);
+        if(!same)all.sort((a,b)=>(a.done?2:a.current===a.goal?0:1)-(b.done?2:b.current===b.goal?0:1));
+        if(!same)this.order=all.map(m=>m.id);else all.sort((a,b)=>this.order.indexOf(a.id)-this.order.indexOf(b.id));
+        this.show('medals','Задания',`${b}
+          <div class="subline">Получено ${all.filter(m=>m.done).length} из ${all.length}<b>${loot('coin',23)} ${fmt(p.coins)}</b></div>
+          ${active.length>1?button('allRewards','Забрать все награды','gold','check'):''}
+          <div class="quests">
+          ${all.map(m=>`<div class="quest ${m.done?'done':m.current===m.goal?'ready':''}">
+          ${loot(m.icon,37)}<div><b>${m.title}</b><small>${m.desc}</small>${m.done?'':prog(m.current,m.goal)}</div>
+          ${m.done?ic('check',22):m.current===m.goal?`<button class="take" data-do="reward" data-k="${m.id}" aria-label="Забрать ${m.reward} монет">+${m.reward} ${loot('coin',21)}</button>`:`<span><b>+${m.reward} ${loot('coin',17)}</b><small>${m.current} / ${m.goal}</small></span>`}
+          </div>`).join('')}</div>`,'tasksSheet',false,same);break
+      }
+      case 'shop':{
+        const n=nextTier(p);
+        this.show('shop','Снаряжение',`${b}
+          <div class="subline">Навсегда, даже после портала<b>${loot('coin',23)} ${fmt(p.coins)}</b></div>
+          <div class="tiers">${tiers.map((t,i)=>`<div class="tier level${i} ${p.tier===i?'worn':i===p.tier+1?'next':''}">
+            ${loot(['dumbbell','bolt','boxing','flame','crown'][i],37)}
+            <div><b>${t.name}</b><small>Сила за повтор ${mult(t.rate)}</small></div>
+            ${i<p.tier?ic('check'):i===p.tier?'<b>На тебе</b>':`<b>${t.price} ${loot('coin',19)}</b>`}
+          </div>`).join('')}</div>
+          <div class="actions">${n?button('buy',p.coins>=n.price?'Купить · '+n.price+' '+loot('coin',25):'Не хватает '+(n.price-p.coins)+' '+loot('coin',23),'gold','',p.coins>=n.price?'':'disabled'):button('close','Максимальный уровень','lime','check')}</div>
+          <button class="textbtn" data-do="medals">Награды за задания ${ic('arrow',17)}</button>`,'shopSheet');break
+      }
+      case 'portal':{
+        const need=goal(p),can=p.power>=need;
+        this.show('portal','Перерождение',`${b}
+          <div class="portalArt">${loot('portal',92)}<span>Бонус за перерождения</span><b>${mult(boost(p))} ${ic('arrow',23)} <em>${mult(boost(p)+.5)}</em></b></div>
+          <div class="goal">${loot('bolt',23)} ${fmt(p.power)} / ${fmt(need)} силы</div>
+          ${prog(p.power,need)}
+          <p>Сила сбросится до нуля. Монеты, снаряжение, задания и победы останутся.</p>
+          <div class="actions">${can?button('ascend','Переродиться','purple'):button('toBest','Набрать ещё '+fmt(need-p.power)+' силы','gold','train')}</div>
+          ${can?'<button class="textbtn" data-do="close">Остаться в зале</button>':''}`,'portalSheet');break
+      }
+      case 'stations':{
+        this.show('stations','Куда пойдём?',`${b}
+        <div class="routes">${zones.map(z=>{
+          const cost=z.id===4?goal(p):z.cost;
+          return `<button class="route" ${it('go',z.id)} style="--z:${z.color}">${loot(z.icon,36)}<div><b>${z.name}</b><small>${z.id===4?'Новый множитель силы':p.power>=cost?'Доступно · База +'+z.base:'Откроется при силе '+cost}</small></div>${p.power<cost?ic('lock'):ic('right')}</button>`
+        }).join('')}</div>`,'routeSheet');break
+      }
+      case 'challenge':{
+        const kind=g.both?'Играете на одной клавиатуре. Синий жмёт пробел, рыжий — Enter.':g.online?'Ваш друг получит вызов.':'Соперник — компьютер. Попробуй его обойти!';
+        this.show('challenge','Силовая дуэль',`
+          <div class="duelIntro">${loot('swords',74)}<b>8 раундов</b></div>
+          <div class="demoBar"><i></i><b></b></div>
+          <p>Нажми, когда метка в золотой зоне. Одна попытка в раунде. Сила добавляет до двух очков за точное попадание.</p>
+          <p>${kind}</p>
+          <div class="prize">${loot('trophy',28)} Награда за победу <b>+40 ${loot('coin',23)}</b></div>
+          <div class="actions">${button('invite',g.online?'Вызвать друга':'Начать дуэль','hot','play')}</div>`,'challengeSheet');
+        break
+      }
+      case 'pending':
+        this.show('pending','Вызов отправлен',`<div class="duelIntro">${loot('swords',78)}</div><p>Ждём ответ друга…</p>${button('cancelDuel','Отменить вызов','slate')}`,'waitSheet',true);break;
+    }
+  }
+
+
+  status(){
+    const g=this.g;
+    const label=netText[g.status]||'Подключение…';
+    text('roomState',g.mode==='join'&&g.status==='waiting'?(g.detail||'Ищем зал'):label);text('netText',g.status==='connected'?names[1-g.me]:g.status==='waiting'?roomText(g.code):label);
+    for(const id of ['statePill','friend']){const el=by(id);if(el)el.dataset.net=g.status}
+  }
+  medalGive(id){
+    const p=this.player();let n=0;
+    for(const m of medals(p)){
+      if((!id||id===m.id)&&m.current===m.goal&&!p.claimed.includes(m.id)){
+        p.claimed.push(m.id);n+=m.reward;
+      }
+    }
+    if(!n)return;
+    pay(p,n);this.g.save(p);sfx('coin');this.g.burst('buy');
+    this.open('medals');this.toast('Награда  +'+n+' монет',1600);
+  }
+  async share(action){
+    const g=this.g;if(!g.online)return;
+    const str=action==='copyCode'?g.code:g.link;
+    if(action==='share'&&navigator.share){
+      try{await navigator.share({title:'Качки — Битва за зал',text:'Заходи ко мне в зал! Код '+roomText(g.code),url:str});return}
+      catch(e){if(e.name==='AbortError')return}
+    }
+    try{await navigator.clipboard.writeText(str);this.toast(action==='copyCode'?'Код скопирован':'Ссылка скопирована')}
+    catch{
+      const a=document.createElement('input');a.value=str;a.readOnly=true;
+      a.setAttribute('aria-label','Ссылка на зал');a.className='copybox';by('sheet').appendChild(a);a.focus();a.select();
+      let done=false;try{done=document.execCommand('copy')}catch{}
+      if(done){a.remove();this.toast('Скопировано')}else this.toast('Скопируй выделенный текст')
+    }
+  }
+  onlinePrompt(on){
+    by('asks').innerHTML=on?`<div class="invitation"><span>${loot('swords',30)} Вызов на дуэль!</span><div>${button('decline','Позже','slate')}${button('accept','Принять','gold')}</div></div>`:'';
+  }
+  act(k,el,e){
+    const g=this.g;
+    const val=Number(el?.dataset.n||0);
+    if(k==='close'){this.back();return}
+    if(this.page==='loading')return;
+    if(!this.page||this.page==='duelResult')this.parentView='';
+    if(!this.page)this.pid=g.mode==='home'?0:g.me;
+    if(el?.dataset.player!=null&&g.both)this.pid=Number(el.dataset.player);
+    switch(k){
+      case 'create':g.start('host');break;
+      case 'retry':g.start(g.mode,g.code);break;
+      case 'solo':g.start('solo');break;
+      case 'local':g.start('local');break;
+      case 'leave':g.leave();break;
+      case 'mute':{
+        const mute=pref.sound||pref.music;
+        if(mute){this.audioBefore=[pref.sound,pref.music];preference('sound',false);preference('music',false)}
+        else{const [s,m]=this.audioBefore||[true,true];preference('sound',s);preference('music',m);unlockSound();sfx('press')}
+        this.applyOptions();break
+      }
+      case 'pref':{
+        const key=el.dataset.setting;preference(key,!pref[key]);el.setAttribute('aria-checked',String(pref[key]));
+        if(key==='reduced'&&pref.reduced)g.fx.reset();unlockSound();this.applyOptions();break
+      }
+      case 'quality':{
+        preference('quality',el.dataset.q);g.autoLite=false;
+        document.querySelectorAll('[data-q]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.q===pref.quality)));
+        break;
+      }
+      case 'fullScreen':
+        Promise.resolve(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
+          .then(()=>{if(this.page)this.open(this.page)}).catch(()=>this.toast('Полный экран недоступен'));break;
+      case 'share':case 'copyCode':case 'copyLink':this.share(k);break;
+      case 'switchP':this.pid=val;this.open(this.page);break;
+      case 'reward':case 'allRewards':this.medalGive(el.dataset.k);break;
+      case 'buy':{
+        const p=this.player();
+        if(upgrade(p)){
+          g.save(p);sfx('coin');g.burst('buy');this.open('shop');
+          this.toast('Новый уровень — '+tiers[p.tier].name);g.requestSync();
+        }
+        break;
+      }
+      case 'go':case 'toBest':{
+        const p=this.player();this.close();
+        const i=k==='go'?val:bestZone(p);g.go(p,i,k==='toBest'||el.id==='coach'||el.classList.contains('zone'));break;
+      }
+      case 'ascend':{
+        const p=this.player();this.close();g.rebirth(p);break;
+      }
+      case 'challenge':{
+        if(g.online&&!g.seen)this.open('room');else this.open(k);
+        break;
+      }
+      case 'invite':this.close();g.invite();break;
+      case 'accept':this.close();g.answer(true);break;
+      case 'decline':g.answer(false);break;
+      case 'cancelDuel':this.close();g.cancelInvite();break;
+      case 'quitDuel':g.stopDuel(true);break;
+      case 'again':this.close();g.dismissResult();g.invite();break;
+      case 'returnDuel':this.close();g.dismissResult();break;
+      default:
+        if(['settings','menu','profile','shop'].includes(this.page))this.parentView=this.page;
+        this.open(k);
+    }
+  }
+}

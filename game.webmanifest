@@ -1,0 +1,16 @@
+{
+  "id":"./",
+  "lang":"ru",
+  "name":"Качки — Битва за зал",
+  "short_name":"Качки",
+  "description":"Тренажёрный зал и силовые дуэли для двоих.",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#071534",
+  "theme_color":"#071534",
+  "icons":[
+    {"src":"./art/i192.png","sizes":"192x192","type":"image/png"},
+    {"src":"./art/i512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

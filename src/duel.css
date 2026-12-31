@@ -1,0 +1,41 @@
+#versus{--line:calc(var(--top) + clamp(13px,3.8vh,38px));background:linear-gradient(#050c2266,transparent 28% 65%,#050c2280)}
+.battleStatus{width:min(510px,calc(100% - var(--left) - var(--right) - 36px));padding-right:clamp(0px,calc(570px - 100vw),43px);position:absolute;top:var(--line);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:12px}
+.scorecard{width:42%;min-height:77px;border:3px solid #020d26;box-shadow:inset 0 0 0 2px var(--team),0 4px 0 #020d26;background:linear-gradient(#1a356c,#0b1937);display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:20px;gap:1px;position:relative}
+.scorecard span{font:400 16px var(--face);color:var(--team)}
+.scorecard b{font-size:33px;line-height:1;text-shadow:0 2px #030e26}
+.scorecard i{position:absolute;left:50%;top:100%;opacity:0;color:#ffe64c;text-shadow:0 3px #010924;-webkit-text-stroke:4px #010924;paint-order:stroke fill;font:400 24px var(--face)}
+.scorecard i.pop{animation:points 1s both}
+@keyframes points{0%{opacity:0;transform:translate(-50%,0) scale(.5)}20%,65%{opacity:1;transform:translate(-50%,24px) scale(1.05)}100%{opacity:0;transform:translate(-50%,35px)}}
+.rounds{font-family:var(--face);text-align:center;min-width:40px;text-shadow:0 3px 1px #010916;-webkit-text-stroke:4px #051128;paint-order:stroke fill}
+.rounds b{font-size:34px;color:#ffde43;display:block;line-height:1;margin-bottom:3px}
+.rounds small{font-size:13px;font-weight:400;display:block}
+.leaveBattle{position:absolute;right:var(--edgeR);top:var(--line);height:40px;min-width:40px;border-radius:13px}
+#countdown{position:absolute;text-align:center;left:50%;top:29%;transform:translate(-50%,-50%) rotate(-5deg);color:#ffdc2d;font:400 min(13vh,28vw) var(--face);-webkit-text-stroke:8px #030a24;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #d16617) drop-shadow(0 3px 1px #000)}
+#countdown.waiting{white-space:nowrap;font-size:clamp(22px,6.8vw,42px);filter:none}
+.testZone{position:absolute;bottom:calc(var(--floor) + 10px);width:min(460px,89%);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:21px}
+#testHint{font-size:clamp(17px,4vw,25px);text-align:center;text-shadow:0 2px #02061b;-webkit-text-stroke:5px #020b20;paint-order:stroke fill}
+#testHint.great{color:#ffdc38}
+.aimBar{width:98%;height:34px;position:relative;background:repeating-linear-gradient(110deg,#193c77 0 16px,#163069 16px 32px);border:4px solid #030c24;border-radius:17px;box-shadow:0 3px 0 #082147,inset 0 0 0 2px #476da5}
+#amber{display:block;position:absolute;left:41.3%;top:-1px;bottom:-1px;width:17.4%;background:linear-gradient(#ffec78,#ffbc00 73%,#f39800);box-shadow:0 0 14px #ffe11a94,inset 0 0 0 2px #fffa8a;border-radius:5px}
+#amber b{display:block;width:4px;height:80%;background:white;opacity:.65;margin:3px auto;border-radius:2px}
+#cursor{width:12px;position:absolute;border-radius:8px;border:2px solid #091739;top:-11px;bottom:-11px;left:50%;transform:translateX(-50%);background:white;box-shadow:0 1px 5px #0006}
+.duelControls{width:100%;display:flex;align-items:center;justify-content:center;gap:14px}
+.hitBtn{flex:1;max-width:290px;--wall:#00133d;--col:#fff;height:clamp(57px,9vh,84px);font-size:clamp(18px,5.4vw,28px);color:var(--col);background:linear-gradient(var(--team),var(--coat));border-radius:20px;border:3px solid #030c26;box-shadow:inset 0 0 0 2px #ffffff57,inset 0 5px 0 #ffffff35,0 5px 0 var(--wall),0 8px 0 #030b26;touch-action:none}
+.hitBtn.gold{--team:#ffe958;--coat:#ffad04;--col:#301600;--wall:#ae5408}
+.hitBtn.done{filter:grayscale(.67) brightness(.77);transform:translateY(4px)}
+.results{display:flex;justify-content:center;gap:14px;margin:9px auto 16px}
+.results>div{display:grid;place-items:center;gap:6px;flex:1;padding:13px 6px;background:#041737a6;border:2px solid var(--team);border-radius:18px}
+.results small{font:400 14px var(--face);color:var(--team)}.results b{font-size:33px;line-height:1}
+.results span{font:400 14px var(--face);color:#ffdb34}
+@media(max-height:630px){.testZone{gap:15px;bottom:calc(var(--floor) + 2px)}.aimBar{height:25px}.scorecard{min-height:61px}.scorecard b{font-size:26px}.hitBtn{height:49px}.battleStatus{gap:9px}.rounds b{font-size:29px}}
+@media(max-height:500px) and (orientation:landscape){
+ .battleStatus{width:340px;gap:12px}
+ .scorecard{min-height:42px;flex-direction:row;gap:14px;border-radius:16px}.scorecard b{font-size:23px}
+ .rounds{display:flex;align-items:baseline;gap:4px}.rounds b{font-size:22px}
+ #testHint{font-size:15px}.testZone{width:45%;gap:11px;bottom:calc(var(--base) + 23px)}
+ .aimBar{height:24px}.duelControls{position:absolute;bottom:0;left:calc(100% + 24px);width:36%}
+ .hitBtn{height:59px;font-size:17px;border-radius:16px}.hitBtn:not(.gold){position:absolute;bottom:0;width:100%}.hitBtn.team0:not(.gold){right:calc(378% + 48px)}
+ .hitBtn svg{display:none}.leaveBattle{height:36px;min-width:36px}
+ #countdown{top:31%}
+ .resultIcon{display:none}.results>div{display:flex;justify-content:center;gap:8px}.resultSheet .actions{grid-template-columns:1fr 1.4fr}.resultSheet .actions .btn{font-size:13px;padding:4px}
+}
