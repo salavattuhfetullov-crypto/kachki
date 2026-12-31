@@ -47,7 +47,7 @@ export function arena(canvas,opt,notice){
     renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);
     camera.aspect=w/h;camera.fov=quality==='low'?51:49;camera.updateProjectionMatrix();init=true;
   }
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;notice('Восстанавливаю 3D…')});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=performance.now()||1;notice('Восстанавливаю 3D…')});
   canvas.addEventListener('webglcontextrestored',()=>{lost=false;init=true;notice('Зал снова на месте')});
   function project(x,y,z){
     vec.set(x,y,z).project(camera);
@@ -150,5 +150,5 @@ export function arena(canvas,opt,notice){
     for(const g of guys){g.model.dispose();g.shadow.geometry.dispose();g.shadow.material.dispose();g.ring.geometry.dispose();g.ring.material.dispose();g.hanger.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}
     gym.dispose();path.geometry.dispose();pathMat.dispose();map.dispose();renderer.dispose();
   }
-  return {render,project,locate,dispose,reset:()=>init=true,mode:'3D',stats:()=>({draws:renderer.info.render.calls,tris:renderer.info.render.triangles})};
+  return {render,project,locate,dispose,needsFallback:()=>!!lost&&performance.now()-lost>2000,reset:()=>init=true,mode:'3D',stats:()=>({draws:renderer.info.render.calls,tris:renderer.info.render.triangles})};
 }

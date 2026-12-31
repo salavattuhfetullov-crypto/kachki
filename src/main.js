@@ -312,13 +312,13 @@ class Game {
       if(Math.abs(p.yaw)>Math.PI)p.yaw=angular(0,p.yaw);
     }
   }
-  async reduceLoad(){
+  async reduceLoad(emergency=false){
     if(this.switching||this.world?.mode!=='3D')return;
     this.switching=true;const id=this.runId;
     try{
       const fresh=by('world').cloneNode(false);
       const lite=await (await import('./fallback.js')).arena2D(fresh);
-      if(this.runId!==id||pref.quality!=='auto')return;
+      if(this.runId!==id||emergency&&!this.world.needsFallback?.()||!emergency&&pref.quality!=='auto'){lite.dispose();return}
       this.world.dispose();by('world').replaceWith(fresh);this.world=lite;this.bindWorld();this.autoLite=true;
       this.ui.toast('Включён лёгкий режим. Вернуть 3D можно в настройках.',3650);
     }catch{this.noLite=true}
@@ -349,6 +349,7 @@ class Game {
     }
     if(!this.ui.page||(!this.paused&&stamp-this.lastPaint>335)||stamp-this.lastPaint>1800){
       this.world.render(this,this.time,dt,realDt);
+      if(this.world.needsFallback?.()&&!this.noLite)this.reduceLoad(true);
       if(this.world.mode==='3D'&&pref.quality==='auto'&&!this.ui.page&&!this.switching&&!this.noLite){
         const x=this.timings;
         if(!x.tick||stamp-x.tick>2000){x.frames=0;x.spent=0}

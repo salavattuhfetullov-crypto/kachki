@@ -7,7 +7,8 @@ const styles=['core','modal','hud','duel'].map(n=>read('src/'+n+'.css','utf8')).
 const css=(await transform(styles,{...shared,loader:'css'})).code;
 write('game.css',css);
 const html=read('src/index.html','utf8');
-const version=createHash('sha256').update(read('game.js')).update(css).update(html).digest('hex').slice(0,12);
+const version=createHash('sha256').update(read('game.js')).update(css).update(html).update(read('src/worker.js')).digest('hex').slice(0,12);
 write('index.html',html.replaceAll('__V__',version));
+write('worker.js',read('src/worker.js','utf8').replaceAll('__V__',version));
 copy('src/game.webmanifest','game.webmanifest');
 console.log('Готово',version);

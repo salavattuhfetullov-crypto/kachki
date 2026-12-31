@@ -12,7 +12,7 @@ export const content=(id,val)=>{const a=by(id);if(a&&a.dataset.version!==val){a.
 export const button=(act,caption,theme='azure',icon='',x='')=>`<button type="button" class="btn ${theme}" data-do="${act}" ${x}>${icon?ic(icon):''}${caption}</button>`;
 export const square=(act,icon,label,extra='')=>`<button type="button" class="square ${extra}" data-do="${act}" title="${label}" aria-label="${label}">${ic(icon,22)}</button>`;
 const list=(key,str,tail='')=>`<li>${typeof key==='string'?(key[0]===':'?ic(key.slice(1),25):loot(key,36)):''}<div><b>${str}</b><p>${tail}</p></div></li>`;
-const readMain=()=>clean(read('main'));
+const readMain=()=>({...clean(read('main')),key:'main'});
 const it=(act,i)=>`data-do="${act}" data-n="${i}"`;
 export const cVal=s=>String(s??'').replace(/[<>"'&]/g,k=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[k]));
 const noteSave='Прогресс сохраняется в этом браузере.';
@@ -156,7 +156,7 @@ export class View{
         <p>${code?'Код уже подставлен. Присоединяйся к тренировке!':'Попроси друга создать зал и введи сюда код из восьми символов.'}</p>
         <form id="codeForm" novalidate>
           <label for="code">Код зала</label>
-          <input id="code" name="room" aria-describedby="codeErr" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24" enterkeyhint="go" placeholder="ABCD 2345" value="${roomText(code).trim()}">
+          <input id="code" name="room" aria-describedby="codeErr" lang="en" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24" enterkeyhint="go" placeholder="ABCD 2345" value="${roomText(code).trim()}">
           <div id="codeErr" class="err" role="alert"></div>
           <button type="submit" class="btn gold">${ic('enter')} Войти в зал</button>
         </form>
@@ -321,7 +321,7 @@ export class View{
       }
     }
     if(!n)return;
-    pay(p,n);this.g.save(p);sfx('coin');this.g.burst('buy');
+    pay(p,n);this.g.save(p);sfx('coin');if(this.g.mode!=='home')this.g.burst('buy');
     this.open('medals');this.toast('Награда  +'+n+' монет',1600);
   }
   async share(action){

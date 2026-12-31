@@ -18,7 +18,27 @@
   <link rel="apple-touch-icon" href="./art/i180.png">
   <link rel="manifest" href="./game.webmanifest">
   <link rel="preload" href="./fonts/russo-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./game.css?v=63cff7fa7af2">
+  <style>body{background:#071534;color:white}#netRetry{position:fixed;inset:0;display:grid;place-content:center;background:#081532e8;color:#fff;text-align:center;padding:18px;font:700 17px/1.5 system-ui,sans-serif;z-index:200}#netRetry button{display:block;cursor:pointer;margin:1.2em auto;background:#ffd527;color:#251800;border:2px solid #fff584;border-radius:14px;padding:.7em 1.5em;font:800 16px system-ui}#netRetry[hidden]{display:none}</style>
+  <script>
+    function restoreFile(el){
+      var script=el.tagName==='SCRIPT';
+      if(el.dataset.tried){
+        var show=function(){
+          var alert=document.getElementById('netRetry');
+          if(alert)alert.hidden=false;
+        };
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+        return;
+      }
+      var copy=document.createElement(script?'script':'link');
+      if(!script)copy.rel='stylesheet';
+      copy.dataset.tried='1';
+      copy.onerror=function(){restoreFile(copy)};
+      var url=(script?el.src:el.href)+'&retry=1';
+      setTimeout(function(){copy[script?'src':'href']=url;document.head.appendChild(copy)},740);
+    }
+  </script>
+  <link rel="stylesheet" href="./game.css?v=080012cbfeb4" onerror="restoreFile(this)">
 </head>
 <body>
   <main id="stage">
@@ -48,6 +68,17 @@
     <div id="toast" role="status" hidden></div>
     <noscript>Включи JavaScript, чтобы играть.</noscript>
   </main>
-  <script src="./game.js?v=63cff7fa7af2" defer></script>
+  <aside id="netRetry" role="alert" hidden>
+    <div>Связь прервалась при загрузке игры.<br>Проверь интернет и попробуй снова.</div>
+    <button onclick="location.reload()">Загрузить ещё раз</button>
+  </aside>
+  <script src="./game.js?v=080012cbfeb4" defer onerror="restoreFile(this)"></script>
+  <script>
+    if('serviceWorker' in navigator&&window.isSecureContext){
+      window.addEventListener('load',function(){
+        navigator.serviceWorker.register('./worker.js',{scope:'./',updateViaCache:'none'}).catch(function(){});
+      },{once:true});
+    }
+  </script>
 </body>
 </html>
