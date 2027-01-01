@@ -85,6 +85,8 @@ export function clean(obj){
   p.finalStep=top===7?num(x.finalStep,4):0;
   p.seal=!!x.seal||top>=8;
   p.showcase=num(x.showcase,top);
+  // A reload between seeing the last seal and actually casting it must not skip the finale.
+  p.pendingFate=top===8&&x.pendingFate===true&&p.bosses[7]===3;
   p.pets=x.pets&&typeof x.pets==='object'&&!Array.isArray(x.pets)?x.pets:{};
   p.titans=x.titans&&typeof x.titans==='object'&&!Array.isArray(x.titans)?x.titans:{};
   p.sparePower=clamp(Number(x.sparePower)||0,0,.9999999);

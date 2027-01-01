@@ -43,6 +43,10 @@ export class Campaign extends Progress{
       if(a.key){initPets(a);initGear(a);g.story.petSync(a)}
       else {a.stage=p.stage;a.skin=a.rebirth=p.rebirth}
     }
+    if(p.pendingFate&&p.rebirth>=8&&!p.showcase){
+      p.stage=7;copyPoint(p,0,-12-lengths[7]-2)
+      this.note('Власть над судьбой · примени восьмую руну',4200)
+    }
     this.bind(chapter(p))
     if(p.showcase&&!g.both)setTimeout(()=>{if(g.mine===p&&!g.story.busy&&!g.ui.page)g.story.scene(p,p.showcase,false)},600)
   }
@@ -257,7 +261,7 @@ export class Campaign extends Progress{
     if(!p||this.hatch||this.g.time<(p.nextCast||0))return
     p.nextCast=this.g.time+1.13;p.cast=.035;p.toolFX=exploreWeapon(p);p.precise=true
     if(this.duel?.active){this.boss.hit(p,'cast');sfx('rise');return}
-    if(p.rebirth>=8&&p.pendingFate&&!this.duel?.active){p.pendingFate=false;this.g.burst('win');this.note('Власть над судьбой · петля разорвана');this.back(true);return}
+    if(p.rebirth>=8&&p.pendingFate&&this.world===7&&p.z<=-12-this.length&&!this.duel?.active){p.pendingFate=false;this.g.burst('win');this.note('Власть над судьбой · петля разорвана');this.back(true);return}
     if(p.tread||p.training!=null){this.note('Точный повтор · +25%');return}
     const a=p.toolFX;this.note(a.label,1350)
     if(['fly','swing','bridge','vault','lift','gate','climb'].includes(a.ability)){
@@ -339,7 +343,7 @@ export class Campaign extends Progress{
     }
     const begin=p.route?.[w]?.run||0
     const last=p.route?.[w]?.flag||0
-    if(!p.pendingFate&&(!this.duel?.active||p.z> -12-L)){
+    if((!p.pendingFate||w!==7||p.z> -12-L)&&(!this.duel?.active||p.z> -12-L)){
       this.roadState=courseStep(w,L,p,g.time,dt,this.callbacks(p))
       if(p.jump===0&&p.y<0)p.jumpTime=0
     }
@@ -369,9 +373,9 @@ export class Campaign extends Progress{
       const ready=g.time-p.heldAt>=.43
       if(ready||!g.pressed(p.id))this.attack(p,ready)
     }else p.primed=false
-    if(this.duel.active&&this.duel.done&&p.pendingFate&&p.cast>.04){
+    if(w===7&&this.duel.active&&this.duel.done&&p.pendingFate&&p.cast>.04){
       p.pendingFate=false;this.commit(p);g.burst('win');this.note('Власть над судьбой · петля разорвана')
-      setTimeout(()=>{if(g.mine===p&&p.rebirth>=8&&!g.story.busy)this.back(true)},1700)
+      setTimeout(()=>{if(g.mine===p&&p.rebirth>=8&&this.world===7&&p.z<=-12-L&&!g.story.busy)this.back(true)},1700)
     }
   }
   move(p,dx,dz,dt){
@@ -384,7 +388,7 @@ export class Campaign extends Progress{
       if(z> -10.35)p.explore=false
       if(p.explore&&z<=-10.35){x=(fromX<0?-1:1)*clamp(Math.abs(x),8.35,23.1);z=Math.max(-L-8,z)}
       if(!p.explore&&fromZ<=-12&&fromZ> -12-L)x=clamp(x,-7.3,7.3)
-      if(z<=-12-L){x=clamp(x,-14.8,14.8);if(p.route?.[this.world]?.flag!==5&&!p.pendingFate)z=-12-L+.2}
+      if(z<=-12-L){x=clamp(x,-14.8,14.8);if(p.route?.[this.world]?.flag!==5&&!(p.pendingFate&&this.world===7))z=-12-L+.2}
       x=clamp(x,-23.16,23.16);z=clamp(z,-43.5-L,22.2)
       if(z>=-13||p.explore){
         for(const a of this.barriers){

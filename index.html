@@ -39,14 +39,14 @@
       setTimeout(function(){copy[script?'src':'href']=url;document.head.appendChild(copy)},attempts?1950:660);
     }
   </script>
-  <link rel="stylesheet" href="./game.css?v=fef972ca595f" onerror="restoreFile(this)">
+  <link rel="stylesheet" href="./game.css?v=6be1d08b5adf" onerror="restoreFile(this)">
 </head>
 <body>
   <main id="stage">
     <section id="home" aria-label="Главное меню">
       <picture id="cover">
-        <source media="(max-aspect-ratio: 1/1) and (pointer:fine)" srcset="./art/rivals.webp?v=fef972ca595f">
-        <img src="./art/arena.webp?v=fef972ca595f" fetchpriority="high" alt="">
+        <source media="(max-aspect-ratio: 1/1) and (pointer:fine)" srcset="./art/rivals.webp?v=6be1d08b5adf">
+        <img src="./art/arena.webp?v=6be1d08b5adf" fetchpriority="high" alt="">
       </picture>
       <div id="homeUI">
         <div class="title-screen">
@@ -61,6 +61,7 @@
       <div id="tags"></div>
       <div id="float"></div>
       <div id="gui"></div>
+      <span id="perfMeter" hidden aria-hidden="true"></span>
       <div id="versus" hidden></div>
     </section>
     <div id="overlay" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="modalName" tabindex="-1"></section></div>
@@ -119,7 +120,7 @@
         if(playerLocation.hostname==='salavattuhfetullov-crypto.github.io')window.KACHKI_API='https://kachki-v3.salavattuhfetullov.workers.dev';
         else if(['localhost','127.0.0.1'].includes(playerLocation.hostname)&&playerLocation.port==='8787')window.KACHKI_API=playerLocation.origin;
         const js=document.createElement('script');
-        js.src='./game.js?v=fef972ca595f';
+        js.src='./game.js?v=6be1d08b5adf';
         js.onerror=()=>restoreFile(js);
         document.body.appendChild(js);
       }

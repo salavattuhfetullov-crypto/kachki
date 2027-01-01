@@ -84,6 +84,8 @@ class Game {
     try{
       const lite=pref.quality==='lite'||(pref.quality==='auto'&&this.autoLite);
       this.timings={frames:0,spent:0,tick:0};
+      this.meter={element:by('perfMeter'),last:0,count:0,ms:0};
+      if(this.meter.element)this.meter.element.hidden=true;
       if(this.world&&!!lite!==(this.world.mode!=='3D')){
         this.world.dispose();this.world=null;
         const old=by('world');old.replaceWith(old.cloneNode(false));
@@ -329,8 +331,29 @@ class Game {
         if(!x.tick||stamp-x.tick>2000){x.frames=0;x.spent=0}
         else {x.frames++;x.spent+=stamp-x.tick}
         x.tick=stamp;
-        if((x.frames>=8&&x.spent/x.frames>92)||(x.frames>=40&&x.spent/x.frames>41))this.world.lower?.();
+        if((x.frames>=8&&x.spent/x.frames>76)||(x.frames>=36&&x.spent/x.frames>35.5))this.world.lower?.();
         if(x.frames>=78){x.frames=0;x.spent=0}
+      }
+      const m=this.meter;
+      if(m?.element){
+        if(!pref.measureFps||this.ui.page||this.paused||this.story.busy||this.fight||document.hidden){
+          if(!m.element.hidden)m.element.hidden=true;
+          m.last=0;
+        }else{
+          const span=stamp-m.last;
+          if(!m.last||span<=0||span>3000){
+            m.count=m.ms=0;m.element.textContent='… FPS';m.element.hidden=false;
+          }else{
+            m.ms+=span;m.count++;
+            if(m.ms>=1750){
+              const value=Math.round(1000*m.count/m.ms);
+              const label=value+' FPS';
+              if(m.element.textContent!==label)m.element.textContent=label;
+              m.count=m.ms=0;
+            }
+          }
+          m.last=stamp;
+        }
       }
       this.lastPaint=stamp;
       if(!this.fight)this.hud.labels();

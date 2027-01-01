@@ -17,6 +17,7 @@ const limit=(v,min=0,max=1)=>Math.max(min,Math.min(max,Number(v)||0));
 const volume=k=>limit(pref[k]);
 let ctx,musicGain,fxBus,scoreBus,filter,master;
 let active=false,streak=0,world=0,started=false,manualPause=false,away=false,frozen=false;
+let retried=null;
 let background,bed,solo,current=null,sceneTimer,resumeTimer,button,request=0,fxEpoch=0;
 const samples=new Map(),loading=new Map(),errors=new Map(),effects=new Set();
 let frozenAt=0,delay=0;
@@ -37,7 +38,17 @@ function restorePrompt(visible){
       button.id='soundRecovery';button.textContent='Вернуть звук';
       button.title='Вернуть звук';button.setAttribute?.('aria-label','Вернуть звук');
       button.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z" fill="#ffc346"/><path d="M16 9l5 6m0-6-5 6"/></svg><b>Звук</b>';
-      button.addEventListener('click',unlockSound);document.body.appendChild(button);
+      button.addEventListener('click',()=>{
+        // A failed output device may leave a suspended AudioContext whose resume never settles.
+        // First retry keeps the original playback graph. A second manual retry may replace it.
+        if(ctx&&!running()&&interactive()&&!silent()){
+          if(retried===ctx){
+            const old=ctx;dropGraph();
+            try{old.close?.()?.catch?.(()=>{})}catch{}
+          }else retried=ctx;
+        }
+        unlockSound();
+      });document.body.appendChild(button);
     }
     button.hidden=false;
     dockSound();
@@ -70,7 +81,7 @@ function dropGraph(){
   background=bed=solo=null;
   if(ctx)ctx.onstatechange=null;
   loading.clear();errors.clear();samples.clear();
-  ctx=null;
+  ctx=null;retried=null;
 }
 function createGraph(){
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -83,6 +94,11 @@ function createGraph(){
   filter=c.createBiquadFilter();filter.type='lowpass';filter.Q.value=.16;
   filter.connect(musicGain);
   for(const bus of [fxBus,musicGain,scoreBus]){bus.gain.value=0;bus.connect(master)}
+  c.addEventListener?.('error',()=>{
+    if(c!==ctx)return;
+    dropGraph();try{c.close?.()?.catch?.(()=>{})}catch{}
+    restorePrompt(true);
+  });
   c.onstatechange=()=>{
     if(c!==ctx)return;
     if(c.state==='running'){if(interactive())ready();return}
@@ -242,6 +258,7 @@ function playScene(){
 }
 function ready(){
   if(!running())return;
+  retried=null;
   clearTimeout(resumeTimer);restorePrompt(false);balance();prime();ambience();playScene();
 }
 function recover(){

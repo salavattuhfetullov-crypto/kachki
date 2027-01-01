@@ -258,7 +258,7 @@ export class Journey{
    if(i===8){
      score('build')
      const draw=document.createElement('div')
-     draw.id='drawRune';draw.hidden=true
+     draw.id='drawRune';draw.hidden=true;draw.setAttribute('aria-hidden','true')
      draw.innerHTML='<svg viewBox="0 0 160 128"><path class="faint" d="M25 92L76 23V107L135 42"/><path class="trail" d="M25 92L76 23V107L135 42" pathLength="4"/></svg>'
      c.append(draw)
      let step=0
@@ -278,7 +278,7 @@ export class Journey{
  }
  awaken(){
    const m=this.movie;if(!m?.wait||m.fire)return;
-   m.wait=false;m.fire=true;m.t=7;
+   m.wait=false;m.fire=true;m.t=7;m.c.classList.remove('traceRune');
    by('drawRune').hidden=true;by('awaken').hidden=true;this.caption('','');score('quiet')
  }
  frame(dt){
@@ -287,7 +287,7 @@ export class Journey{
    const final=i===8,t=m.t;
    if(final&&!m.fire&&t>=7){
      m.wait=true;m.t=7;by('awaken').hidden=false;by('drawRune').hidden=false
-     this.caption('Последняя руна','Проведи по знаку или нажми кнопку')
+     m.c.classList.add('traceRune');this.caption('Начертить последнюю руну','Проведи по знаку или нажми кнопку')
    }
    const u=final?safe((t-1.6)/6.7):safe(t/(m.len*.89));
    m.lift=i>=7?safe((t-(final?2.54:4.08))/(final?2.45:1.75)):0;
@@ -318,7 +318,7 @@ export class Journey{
    }else{
      const peak=[0,4.13,4.02,4.51,5.02,3.78,6.16,6.15][i]
      if(t>=peak&&!m.hit){
-       m.hit=true;this.caption(heroes[i].toUpperCase(),storyText[i]);g.burst('rebirth')
+       m.hit=true;this.caption(heroes[i].toUpperCase(),storyText[i]);
      }
      m.impact=t<peak?0:1-safe((t-peak)/1.15)
      if(t>=m.len){m.natural=true;this.finish()}

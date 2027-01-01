@@ -38,7 +38,7 @@ function spotMap(){
   g.fillStyle=grad;g.fillRect(0,0,128,128);return new T.CanvasTexture(c);
 }
 export function arena(canvas,opt,notice){
-  const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'high-performance',stencil:false});
+  const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:opt.quality!=='low',powerPreference:'high-performance',stencil:false});
   renderer.setClearColor(0x27395c,1);renderer.outputColorSpace=T.SRGBColorSpace;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.08,238);
   const hemi=new T.HemisphereLight(0xfffaff,0x899fca,1.98);
@@ -112,6 +112,7 @@ export function arena(canvas,opt,notice){
   }
   function render(g,t,dt,realDt){
     fit();if(lost)return;
+    const light=quality==='low'||quality==='auto'&&downscale<.88;
     const duo=g.both||g.fight;
     const active=g.mine,mate=g.other,story=g.story,movie=story.movie;
     const stage=chapter(active),c=g.campaign,duel=!!g.fight,old=duel||retro,lit=old||!!movie
@@ -124,6 +125,7 @@ export function arena(canvas,opt,notice){
     if(c.boss?.root&&lit)c.boss.root.visible=false
     const intro=!duo&&active.pull>0;
     const y=movie?.t||0,fin=movie?.i===8;
+    const sceneTime=movie?y:t,sceneDelta=movie?.wait?0:dt;
     const dark=fin&&!movie.contact?clamp(y/1.94,0,1):0;
     hemi.intensity=1.98-dark*1.52;
     main.intensity=2.24-dark*1.58;
@@ -134,7 +136,7 @@ export function arena(canvas,opt,notice){
     relic.root.position.z=movie||retro?0:14
     relic.root.visible=!g.fight&&(movie?movie.i>=7:active.z> -34);
     if(relic.root.visible){
-      relic.update({runes:movie?Math.min(8,movie.i===8&&!movie.contact?7:movie.i):active.rebirth,lift:movie?movie.lift||0:0,rise:movie?movie.rise||0:0,impact:fin&&!opt.reduced?movie.impact||0:0,try:active.pull||0},opt.reduced?0:t,dt);
+      relic.update({runes:movie?Math.min(8,movie.i===8&&!movie.contact?7:movie.i):active.rebirth,lift:movie?movie.lift||0:0,rise:movie?movie.rise||0:0,impact:fin&&!opt.reduced?movie.impact||0:0,try:active.pull||0},opt.reduced?0:sceneTime,sceneDelta);
     }
     const aspect=w/h,portrait=aspect<.9
     let x=active.x,z=active.z,a=story.angle+c.autoCam,ground=clamp(active.y||0,-.8,4)
@@ -171,6 +173,16 @@ export function arena(canvas,opt,notice){
       const az=.48-.77*sweep,d=(portrait?6.9:5.6)+(rt?2.05*sweep:1.04*sweep)
       dest.set(-.25+Math.sin(az)*d,(2.51+(portrait?.21:0))*(1-sweep)+(fin?.96:1.82)*sweep,o+Math.cos(az)*d+.3)
       target.set(-.27+.27*sweep,1.23+(fin?.47:.09)*sweep,o+.23+.21*sweep)
+      if(movie&&!fin){
+        const beat=[0,4.13,4.02,4.51,5.02,3.78,6.16,6.15][movie.i];
+        const move=clamp((y-(movie.i===7?4.7:.6))/(movie.i===7?2.36:Math.max(1.65,beat-.92)),0,1);
+        const focus=opt.reduced?(rt?0:.46):move*move*(3-2*move);
+        const azimuth=opt.reduced?0:(.26-.47*focus)*(movie.i%2?1:-1);
+        const distance=(portrait?6.5:5.16)+(movie.i===5?.63:0);
+        const center=movie.i===7?-.99:0;
+        dest.lerp(vec.set(center+distance*Math.sin(azimuth),movie.i===5?1.92:1.55,distance*Math.cos(azimuth)+(rt?-.24:.72)),focus);
+        target.lerp(vec.set(center,rt?1.42:movie.i===5?1.65:1.29,rt?-.38:.6),focus)
+      }
       if(fin&&movie.contact){
         const near=opt.reduced?0:clamp((y-7.5)*2.3,0,1)*(1-clamp((y-8.85)/1.45,0,1))
         dest.lerp(vec.set(-.48,2.10,2.67),near);target.lerp(vec.set(-.88,1.87,-.35),near)
@@ -199,9 +211,10 @@ export function arena(canvas,opt,notice){
       const show=movie?p===movie.p:intro?p===active:duel?p.id<2:g.visible(p)&&chapter(p)===stage&&!!p.retro===retro&&(p===active||g.both||Math.hypot(p.x-active.x,p.z-active.z)<60)
       pets.root.visible=show&&!duel&&!!p.orbit?.length;
       echo.visible=false;
-      model.root.visible=shadow.visible=ring.visible=show;
+      model.root.visible=ring.visible=show;
+      shadow.visible=show&&(!light||p===active||!!movie);
       if(!show){hanger.visible=false;continue}
-      model.root.scale.setScalar(!movie&&!retro&&!duel&&p.training==null&&p.z>=-7?1.095:1);p.growth=grow(p);p.reduced=!!opt.reduced;p.outerLift=duel;p.aura=p===active?!c.hideAura:!c.hideOthers;p.world=chapter(p)
+      model.root.scale.setScalar(!movie&&!retro&&!duel&&p.training==null&&p.z>=-7?1.095:1);p.growth=grow(p);p.reduced=!!opt.reduced;p.outerLift=duel;p.aura=p===active?!c.hideAura:!c.hideOthers&&!light;p.world=chapter(p)
       const hop=duel||movie?0:1.47*(p.jump||0)
       const floor=movie||duel?0:(p.y||0)+(p.tread?.22:p.training!=null&&!retro?.18:0)
       model.root.position.set(p.x,floor+hop,p.z);model.root.rotation.y=p.yaw;
@@ -209,14 +222,14 @@ export function arena(canvas,opt,notice){
       if(movie&&movie.p===p){
         const costume=movie.i===8?(movie.contact?8:7):y<Math.min(1.4,movie.len*.32)?movie.i-1:movie.i
         const actor={...p,skin:costume,step:10,form:movie.i,strike:fin&&movie.fire?clamp((y-7)/1.53,0,1):0,pull:0,weapon:-1};
-        if(movie.i>=7)relic.pose(model,actor,movie.lift||0,t,dt);
-        else model.update(actor,t,dt);
+        if(movie.i>=7)relic.pose(model,actor,movie.lift||0,sceneTime,sceneDelta);
+        else model.update(actor,sceneTime,sceneDelta);
       }else model.update(p,t,dt);
       if(pets.root.visible){
         pets.root.position.set(p.x,floor+hop*.44,p.z)
-        pets.update({pets:p.orbit,yaw:p.yaw,hit:clamp(1-(t-p.lastRep)*2.1,0,1),ascend:p.ascend||0,combo:p.streak,run:p.speed,track:p.z< -11,hiddenFX:p!==active&&c.hideOthers},opt.reduced?0:t,dt)
+        pets.update({pets:p.orbit,yaw:p.yaw,hit:clamp(1-(t-p.lastRep)*2.1,0,1),ascend:p.ascend||0,combo:p.streak,run:p.speed,track:p.z< -11,hiddenFX:!movie&&(light||p!==active&&c.hideOthers)},opt.reduced?0:sceneTime,sceneDelta)
       }
-      if(!opt.reduced&&!duel&&flash>=0&&flash<.74){
+      if(!opt.reduced&&!duel&&(!light||p===active)&&flash>=0&&flash<.74){
         echo.visible=true;echo.position.set(p.x,floor+.079,p.z);echo.scale.setScalar(.3+flash*4);
         echo.material.opacity=.88-flash*1.18
       }
@@ -236,7 +249,7 @@ export function arena(canvas,opt,notice){
       const pos=model.root.position;
       shadow.position.set(pos.x,floor+.056,pos.z+.05);shadow.scale.setScalar(scale)
       ring.position.set(pos.x,floor+.061,pos.z);ring.scale.setScalar(scale)
-      if(movie||!p.rebirth&&p===active)ring.visible=false
+      if(movie||!p.rebirth&&p===active||light&&p!==active)ring.visible=false
       ring.material.opacity=p.id===g.me||duo?.88:.5;
     }
     const where=active.target||(!c.duel?.done&&c.duel?.active?c.duel.target:null)

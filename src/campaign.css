@@ -208,3 +208,18 @@
 body>#soundRecovery{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:11}
 #v3Tools #soundRecovery svg{color:#ffdc66}
 #v3Tools #soundRecovery{border-color:#ffbf3e}
+
+#cinema.traceRune .sceneCaption{bottom:calc(var(--base) + 4vh);z-index:2;max-width:min(96vw,730px)}
+#cinema.traceRune .sceneCaption h2{font-size:clamp(20px,min(4.5vw,7.3vh),58px)}
+#cinema.traceRune .sceneCaption p{font-size:clamp(12px,min(2.4vw,4.3vh),21px);margin-top:4px}
+#cinema.traceRune #awaken{min-height:44px;margin-top:8px}
+#cinema #drawRune{top:42%;left:81%;width:min(27vw,46vh,245px);background:radial-gradient(ellipse,#163a65ed,#071331df);border:2px solid #ffd66d;border-radius:22%;box-shadow:0 0 0 5px #ffcd5a25,inset 0 0 22px #38dfff36,0 6px 26px #0006;z-index:4;cursor:crosshair}
+#cinema #drawRune .faint{stroke:#b3d5ffb8;stroke-dasharray:1 15}
+#cinema #drawRune .trail{stroke:#fff395;filter:drop-shadow(0 0 4px #ffce1d)}
+#drawRune::after{content:'';position:absolute;left:15.625%;top:71.875%;width:11%;aspect-ratio:1;transform:translate(-50%,-50%);background:#ffde56;border:2px solid #fff9c1;box-shadow:0 0 12px #ffb700;border-radius:50%;pointer-events:none}
+@media (orientation:portrait){#cinema #drawRune{left:50%;top:51%;width:32vw}}
+@media (max-height:350px) and (orientation:landscape){#cinema #drawRune{top:40%;left:84%;width:22vw}#cinema.traceRune .sceneCaption h2{font-size:20px}}
+#perfMeter{position:absolute;z-index:6;left:50%;bottom:calc(var(--edgeY,10px) + 60px);transform:translateX(-50%);pointer-events:none;color:#b5ffe4;background:#071731ed;border:1px solid #6be4cb82;border-radius:20px;padding:4px 8px;font:700 11px/1.05 ui-monospace,monospace;text-align:center;white-space:nowrap;letter-spacing:.04em}
+#perfMeter[hidden],.cut #perfMeter{display:none}
+@media (orientation:landscape) and (max-height:535px){#perfMeter{left:calc(var(--edgeX,10px) + 125px);bottom:var(--edgeY,9px);transform:none;padding:4px 6px;font-size:10px}}
+@media (orientation:landscape) and (max-width:660px){#perfMeter{left:calc(var(--edgeX,10px) + 100px);font-size:9px}}

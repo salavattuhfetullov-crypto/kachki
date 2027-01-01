@@ -144,6 +144,8 @@ export function placeCampaign(g){
      el.classList.toggle('closed',!ready&&i!==4)
    }
  }
+ // Resolve close groups in projected pixels. Keep the local squad readable before showing distant names.
+ const reserved=[],squads=[]
  let hidden=null
  for(let i=0;i<3;i++){
    const a=g.players[i],ok=a&&g.visible(a)&&chapter(a)===c.world&&!!a.retro===c.retro
@@ -153,14 +155,37 @@ export function placeCampaign(g){
    const displayed=place(el,v,w,h,52)
    if(displayed)text(el.id,g.mode==='solo'?'Тренер':names[i]+' · '+fmt(a.power))
    if(!displayed&&a!==p&&ok&&g.online&&(!hidden||hidden.dist>dist))hidden={a,dist}
-   const labels=ok&&dist<13&&!c.hatch?world.petLabels?.(i):null
+   if(displayed)reserved.push({x:v.x,y:v.y,rx:38,ry:11})
+   if(ok&&dist<13){
+     const head=proj(a.x,(a.y||0)+1.85+1.4*(a.jump||0),a.z)
+     if(head?.show)reserved.push({x:head.x,y:head.y+5,rx:15,ry:15})
+   }
+   const labels=ok&&dist<10&&!c.hatch&&(a===p||!c.hideOthers)?world.petLabels?.(i):null
+   if(labels?.length)squads.push({i,a,dist,labels})
+   else for(let j=0;j<3;j++){const q=by('petLabel'+i+j);if(!q.hidden)q.hidden=true}
+ }
+ if(squads.length>1)squads.sort((a,b)=>a.dist-b.dist||a.i-b.i)
+ for(const {i,a,dist,labels} of squads){
    for(let j=0;j<3;j++){
      const item=labels?.[j],q=by('petLabel'+i+j)
-     if(place(q,item&&proj(a.x+item.x,(a.y||0)+item.y+.15+.6468*(a.jump||0)+(a.tread?.22:a.training!=null?.18:0),a.z+item.z),w,h)){
+     const v=item&&proj(a.x+item.x,(a.y||0)+item.y+.15+.6468*(a.jump||0)+(a.tread?.22:a.training!=null?.18:0),a.z+item.z)
+     if(v?.show){
        if(q.code!==item.code){const info=petInfo(item.code);if(!info){q.hidden=true;continue}
          q.style.setProperty('--pet-rank',RANK_COLORS[info.rank]);q.innerHTML=`<b>${info.name}${info.shiny?' ★':''}</b><small>${info.rarity}</small>`;q.code=item.code}
-       q.classList.toggle('small',!!a.speed||dist>7||!!c.roadState?.inRun)
+       const small=!!a.speed||a!==p||!!c.roadState?.inRun
+       q.classList.toggle('small',small)
+       const em=small?10:clamp(h*.0176,11,18)
+       const rx=4+em*Math.max(q.firstElementChild.textContent.length*.36,q.lastElementChild.textContent.length*.287),ry=em*1.08+2
+       let found=false
+       for(let n=0;n<(a===p?4:2);n++){
+         const y=v.y-n*(2*ry+2)
+         if(y<48)break
+         if(reserved.some(b=>Math.abs(v.x-b.x)<rx+b.rx&&Math.abs(y-b.y)<ry+b.ry))continue
+         v.y=y;reserved.push({x:v.x,y,rx,ry});found=true;break
+       }
+       if(!found)v.show=false
      }
+     place(q,v,w,h)
    }
  }
  const pointer=by('direction');pointer.hidden=!hidden

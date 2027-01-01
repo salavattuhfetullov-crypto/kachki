@@ -221,7 +221,7 @@ export class View{
         const running=g.mode!=='home';
         this.show(page,running?'Меню зала':'Настройки',`
           <div class="options">
-          ${option('sound','Звуки игры','sound')}${option('music','Музыка','music')}${option('reduced','Без тряски и вспышек','spark')}
+          ${option('sound','Звуки игры','sound')}${option('music','Музыка','music')}${option('reduced','Без тряски и вспышек','spark')}${option('measureFps','Счётчик FPS','bolt')}
           <button class="fxToggle" data-do="hideAura">${g.campaign.hideAura?'Показать':'Скрыть'} ауру</button>
           <button class="fxToggle" data-do="hideOthers">${g.campaign.hideOthers?'Показать':'Скрыть'} чужие эффекты</button>
           </div>
