@@ -22,7 +22,11 @@ function url(value) {
   throw problem(400,'BAD_URL','Укажите адрес сервера HTTPS без логина, пароля и параметров')
 }
 function defaultBase() {
-  const loc = globalThis.location
+  // The phone layout runs in our same-origin srcdoc. Its own location.origin is "null".
+  // Only the game's landscape shell may inherit the self-hosted page's API origin.
+  const inside = globalThis.location?.href === 'about:srcdoc' &&
+    globalThis.frameElement?.id === 'kachki-landscape' && globalThis.kachkiPage === globalThis.parent
+  const loc = inside ? globalThis.kachkiPage?.location : globalThis.location
   const meta = globalThis.document?.querySelector?.('meta[name="kachki-api"]')?.content
   if (meta === 'self' || (loc && local(loc.hostname) && loc.port === '8787')) return url(loc?.origin)
   if (globalThis.KACHKI_API) return url(globalThis.KACHKI_API)
