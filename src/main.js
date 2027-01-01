@@ -302,20 +302,27 @@ class Game {
       const mine=this.pending.role==='sent';this.cancelInvite(true);
       if(mine)this.ui.toast('Друг не успел ответить. Можно вызвать снова');
     }
+    // Slow draws should not turn a held repetition into a multi-second action.
+    // Keep motion and collisions in short steps. Never accrue time while hidden.
+    // Duel clocks use their own timing, and only the last pose is sent/rendered.
     if(!this.paused){
-      this.time+=dt;this.story.tick(dt,Math.min(.5,realDt));this.campaign.tick(dt);
-      if(this.fight){
-        this.fight.tick(dt);this.fight?.pose(dt);
-      }else{
-        const together=this.seen&&this.mode!=='solo'&&this.players.filter(p=>this.visible(p)&&(['barbell','curl','squat','punch'].includes(p.action)||this.time-p.lastRep<1.12)).length>=2;
-        this.together=together;
-        for(const p of this.players){
-          if(this.online&&p.id!==this.me){interpolate(p,dt);continue}
-          this.playerStep(p,dt);
+      const seconds=this.fight?dt:Math.min(.4,Math.max(dt,realDt||dt));
+      const n=!this.fight&&seconds>.05?Math.ceil(seconds*30-1e-6):1;
+      const slice=seconds/n,sceneDt=Math.min(.5,realDt||dt)/n;
+      for(let i=0;i<n&&!this.paused;i++){
+        this.time+=slice;this.story.tick(slice,sceneDt);this.campaign.tick(slice);
+        if(this.fight){
+          this.fight.tick(slice);this.fight?.pose(slice);
+        }else{
+          this.together=this.seen&&this.mode!=='solo'&&this.players.filter(p=>this.visible(p)&&(['barbell','curl','squat','punch'].includes(p.action)||this.time-p.lastRep<1.12)).length>=2;
+          for(const p of this.players){
+            if(this.online&&p.id!==this.me){interpolate(p,slice);continue}
+            this.playerStep(p,slice);
+          }
+          this.working=!!this.mine.duration&&this.mine.action!=='rebirth';
         }
-        this.working=!!this.mine.duration&&this.mine.action!=='rebirth';
-        this.sync();
       }
+      if(!this.fight)this.sync();
     }
     if(!this.fight&&(stamp-this.lastHUD>55||this.lastHUD===0)){
       this.hud.refresh();this.lastHUD=stamp;

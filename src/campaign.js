@@ -204,7 +204,8 @@ export class Campaign extends Progress{
     if(p.target?.train){p.auto=1;return}
     if(p.duration){
       if(Math.abs(p.phase-.36)<.12*(p.buff?.precision||1))p.precise=true
-      if(p.phase>.65)p.auto=1
+      // A touch after the score appears queues exactly one following rep.
+      if(p.phase>=.46&&!p.tread)p.auto=1
       return
     }
     const i=nearZone(p)
