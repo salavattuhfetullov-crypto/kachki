@@ -1,5 +1,5 @@
 // Only same-origin game resources belong here. No room traffic, no data about players.
-const version='1d506488ddbd';
+const version='5ba5323f16b1';
 const scope=self.registration.scope;
 const prefix='kachki.assets:'+new URL(scope).pathname+':';
 const local=prefix+version;
